@@ -1,0 +1,9 @@
+/.workflow/
+/bin/
+/dist/
+/VanillaImage
+/VanillaImage.exe
+*.test
+*.test.exe
+*.coverprofile
+/coverage.out
