@@ -1,0 +1,25 @@
+name: vanillaimage
+
+services:
+  web:
+    build: .
+    image: ${VANILLAIMAGE_IMAGE:-vanillaimage:local}
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /var/run/apache2
+      - /var/lock/apache2
+    environment:
+      VANILLAIMAGE_ALLOW_INSTALL: ${VANILLAIMAGE_ALLOW_INSTALL:-0}
+      VANILLAIMAGE_TRUSTED_PROXIES: ${VANILLAIMAGE_TRUSTED_PROXIES:-}
+      VANILLAIMAGE_LOCAL_ROOTS: ${VANILLAIMAGE_LOCAL_ROOTS:-}
+    ports:
+      - "127.0.0.1:${VANILLAIMAGE_PORT:-8080}:80"
+    volumes:
+      - ${VANILLAIMAGE_DATA_DIR:-./data}:/data
+    healthcheck:
+      test: [CMD, php, artisan, 'vanillaimage:ready', --no-interaction]
+      interval: 30s
+      timeout: 5s
+      retries: 3

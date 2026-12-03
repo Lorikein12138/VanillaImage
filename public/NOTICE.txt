@@ -1,0 +1,8 @@
+VanillaImage
+
+Based on Lsky Pro 2.1, source commit 923f567e0a93c7291c4c9fc5279da9847ed39f7e.
+Source release: https://github.com/lsky-org/lsky-pro/releases/tag/2.1
+Copyright (c) 2018-present Lsky Pro.
+
+VanillaImage is distributed under the GNU General Public License version 3.
+Corresponding source and license: https://github.com/Lorikein12138/VanillaImage
