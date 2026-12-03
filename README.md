@@ -1,81 +1,61 @@
 # VanillaImage
 
-VanillaImage 是一个使用 Go 重写的自托管图床与图片管理项目，以 [Lsky Pro 2.1（兰空图床）](https://github.com/lsky-org/lsky-pro/releases/tag/2.1) 为参考。
+VanillaImage 是自托管图床，使用 PHP 8.6、Laravel 13 和 Imagick 运行。它支持原 2.1 版的网页、API、数据库结构和账号。
 
-首个正式版本以 Lsky Pro 2.1 的功能、接口、配置和用户流程为兼容基线。当前开发构建实现了单管理员上传、列出和删除 JPEG、PNG 图片的流程，图片内容和元数据存于本地 SQLite，持有直链的人可以读取图片。
+## Docker
 
-## 本地运行
+默认 Compose 仅运行 VanillaImage Web 容器，绑定宿主机的 `127.0.0.1:8080`。可用 `VANILLAIMAGE_PORT` 和 `VANILLAIMAGE_DATA_DIR` 调整端口和数据目录。图床对外服务使用 HTTPS 反向代理。
 
-在仓库根目录使用 Go 1.27.3 运行以下命令。默认监听 `127.0.0.1:8080`。未配置令牌时，仅提供健康检查，无需数据库。
+GitHub Actions 对 PR 构建并检查镜像。通过检查的主分支发布到 `ghcr.io/lorikein12138/vanillaimage:master`，正式版本发布对应 `vX.Y.Z` 标签，两者也有 `sha-<commit>` 标签。设置 `VANILLAIMAGE_IMAGE=ghcr.io/lorikein12138/vanillaimage:<tag>` 后执行 `docker compose pull`，或执行 `docker compose build` 从源码构建。更新和回退可按镜像 digest 固定版本。
 
-```sh
-go run .
-```
+公开 Docker Hub 镜像位于 `docker.io/lorikein12138/vanillaimage`。发布后也可将其中的同版本标签用作 `VANILLAIMAGE_IMAGE`。
 
-另开一个终端请求健康检查，预期返回 HTTP 200 和正文 `ok`。
+### 新安装
 
 ```sh
-curl -i http://127.0.0.1:8080/healthz
+VANILLAIMAGE_ALLOW_INSTALL=1 docker compose up -d
 ```
 
-### 启用图床
+打开 `http://127.0.0.1:8080/install`，选择 SQLite 或独立 MySQL，再创建首个管理员。默认 SQLite 文件是容器内的 `/data/database/database.sqlite`。安装器只接受空库，创建 `installed.lock` 后关闭安装入口。随后普通执行 `docker compose up -d` 取消安装模式。Windows PowerShell 可以用 `$env:VANILLAIMAGE_ALLOW_INSTALL = '1'` 启用，完成后用 `Remove-Item Env:VANILLAIMAGE_ALLOW_INSTALL` 取消。
 
-启用图床时，先在启动服务的终端中配置管理员令牌。用安全随机数生成令牌，使用至少 32 个字母、数字或 Bearer 允许的符号。轮换令牌时更新环境变量并重启服务。
+安装前会检查连接参数，并在 `config/` 同目录预备私密配置和安装标记。MySQL 的 DDL 和文件发布无法一起提交。如果中途失败，先暂停安装并核对实际目标库。若只有部分表，用另一个空库重新安装，保留出错库供排查。若表、默认配置和管理员已经完整写入，修复目录权限后，确认遗留的 `.setup-env-*` 是该库的配置并恢复为 `.env`。如果新配置已发布则沿用现有文件。最后将匹配的 `.setup-lock-*` 恢复为 `installed.lock`，关闭安装模式后启动并验收。配置文件中含私密凭据，应保留其受限权限。
 
-| 环境变量 | 作用与默认值 |
-| --- | --- |
-| `VANILLAIMAGE_TOKEN` | 启用图片接口和直链所需的管理员 Bearer 令牌，默认留空。 |
-| `VANILLAIMAGE_DATA_DIR` | 存放 `images.sqlite3` 的目录，默认取系统用户配置目录下的 `VanillaImage`，例如 Windows 上的 `%APPDATA%\VanillaImage`。 |
-| `VANILLAIMAGE_LISTEN_ADDR` | HTTP 监听地址，默认 `127.0.0.1:8080`。 |
-| `VANILLAIMAGE_PUBLIC_URL` | 生成直链的绝对 HTTP 或 HTTPS 基址，默认 `http://127.0.0.1:8080`。更改对外域名、端口或代理路径时一并设置。 |
+如使用宿主机或远程 MySQL，预先创建空数据库并准备专用账号。在安装页填写主机、端口（通常 3306）、库名、用户名和密码。Docker Desktop 可用 `host.docker.internal` 访问宿主机，Linux Engine 可在 Compose override 中为 `web` 添加 `extra_hosts: ["host.docker.internal:host-gateway"]`。对远程库使用容器可达的实际主机名及端口，限制数据库账号来源，通过 `MYSQL_ATTR_SSL_CA` 引用容器内可读的 CA 文件。用受控迁移账号执行所需 DDL，平时为应用配置目标库的最小数据操作权限。
 
-PowerShell 启动示例
+首次启动会在新数据目录创建 `config/.env` 和站点密钥。打开安装页之前，在该文件内设置公开基址 `APP_URL` 和需要的会话参数。HTTPS 站点设置 `SESSION_SECURE_COOKIE=true`。将 `VANILLAIMAGE_TRUSTED_PROXIES` 设置为反代实际连接容器的可信 IP 或 CIDR。反代应固定规范 Host，并覆盖客户端发送的 `X-Forwarded-For`、`X-Forwarded-Proto` 和 `X-Forwarded-Port`。
 
-```powershell
-$env:VANILLAIMAGE_TOKEN = Read-Host '管理员令牌' -MaskInput
-go run .
-```
+### 接管或升级站点
 
-服务适用于单实例使用本地数据目录。对公网提供服务时，通过反向代理终止 HTTPS，并将 `VANILLAIMAGE_PUBLIC_URL` 指向对外的 HTTPS 地址。若基址含路径前缀，由代理去掉该前缀再转发。直链不要求认证，响应为 `Cache-Control: no-store`，删除成功后继续访问直链会得到 HTTP 404。
+1. 停写后备份数据库、媒体、缩略图、原 `.env` 和 `installed.lock`。在隔离副本上先验收。
+2. 把原 `.env` 和 `installed.lock` 放到 `data/config/`。沿用 APP_KEY、APP_CIPHER、APP_URL 和浏览器正在用的 Session 配置。若原 Cookie 名、缓存或 Redis 前缀由环境注入或从 APP_NAME 推导，带入其原有效值。SQLite 文件复制到 `data/database/` 后让 `DB_DATABASE` 指向容器内绝对路径。MySQL 延用旧数据库的连接信息，在私密配置里按容器网络调整 `DB_HOST` 和 `DB_PORT`。
+3. 把 `storage/app/uploads`、`storage/app/public`、文件会话和所需缓存复制到 `data/storage/` 的原相对目录。把公开缩略图文件复制到 `data/thumbnails/`，保留 `THUMBNAIL_PATH` 来维持公开 URL。可将自定义媒体绑定到原容器内绝对路径，在 `VANILLAIMAGE_LOCAL_ROOTS` 里以逗号列明允许的媒体根。为容器 `www-data`（UID/GID 33）配置持久目录和文件的必要权限，私密配置限制其他账号读取。SQLite 文件及其目录均要可写。
+4. 在备份后检查并执行迁移，再启动服务。启动只检查已有配置和库状态。迁移需要显式执行。
 
-### 图片接口
+   ```sh
+   docker compose run --rm --user www-data web php artisan migrate:status
+   docker compose run --rm --user www-data web php artisan migrate --force
+   docker compose up -d
+   ```
 
-所有 `/api/v1/` 图片管理接口使用 `Authorization: Bearer <令牌>`。成功返回 HTTP 200，JSON 包含 `status`、`message` 和 `data`。
+5. 核对已有账号、令牌、会话、媒体直链、缩略和新上传，再切换反代。保留旧镜像和停写快照用于回退。Sanctum 迁移只加可空的 `expires_at`，保持既有令牌 ID、哈希和权限。管理端的容器更新也使用该流程。
 
-| 请求 | 说明 |
-| --- | --- |
-| `POST /api/v1/upload` | 用 `multipart/form-data` 发送恰好一个 `file` 文件，`strategy_id` 可省略或为 `1`。结果含 `key`、`name`、`pathname`、`origin_name`、`size`（KiB）、`mimetype`、`extension`、`md5`、`sha1` 和 `links.url`。 |
-| `GET /api/v1/images` | 每页 40 条，`page` 默认 1。列表元素另含 `width`、`height` 和 UTC 时间 `date`。`order` 支持 `newest`（默认）、`earliest`、`utmost`、`least`。`keyword` 按原文件名做区分大小写的字面量子串匹配。 |
-| `DELETE /api/v1/images/{key}` | 删除图片及元数据，已删除或不存在的 key 也返回成功。 |
-| `GET /api/v1/strategies` | 返回本地存储策略 `{"id":1,"name":"Local"}`。 |
-| `GET /i/{name}` 或 `HEAD /i/{name}` | 通过公开直链读取图片，HEAD 仅返回类型、长度等响应头。 |
+Apache 的 PHP 执行入口固定在镜像内。旧公开媒体从已登记的本地策略下读取，缩略图和原图保护保留各自的原 URL。数据库和私密配置位于公开目录之外。
 
-以下示例假定调用终端已经设置相同的令牌
+如需沿用自行维护的 `custom.js` 和站点图标，可在部署 override 中分别将源文件只读挂载为 `/var/www/html/public/js/custom.js` 和 `/var/www/html/public/favicon.ico`。
 
-```powershell
-curl.exe -H "Authorization: Bearer $env:VANILLAIMAGE_TOKEN" -F "file=@photo.png" http://127.0.0.1:8080/api/v1/upload
-```
-
-上传按实际解码结果识别 JPEG 或 PNG，支持单文件最多 16 MiB，整个 multipart 请求最多 16 MiB 加 64 KiB。宽高分别最多 8192 像素，总像素最多 1600 万。认证失败返回 401，参数或损坏文件返回 400，超限返回 413，不支持的格式返回 415。并发处理上限为 2 个上传和 4 个图片 GET，超出时返回 503。
-
-接口参考 Lsky Pro 2.1 的路径、主要成功字段和分页结构。当前开发构建使用标准 HTTP 错误码，要求管理接口始终认证，并只生成 `links.url`。Web 界面、账号与令牌签发、相册、游客上传、第三方存储、完整过滤参数与旧库导入留待后续。
-
-## 测试与构建
+## 开发检查
 
 ```sh
-gofmt -l .
-go vet ./...
-go test -count=1 ./...
-go test -race -count=1 ./...
-go build ./...
+docker build --target runtime -t vanillaimage-runtime .
+docker build --target tests -t vanillaimage-tests .
+docker run --rm vanillaimage-tests
+docker compose config
 ```
 
-`gofmt -l .` 无输出表示格式检查通过。运行 `-race` 需要启用 CGO，并安装受 Go 支持的 C 编译器。
+部署镜像使用 Composer 锁文件。PHP 语法、锁定依赖审计、PHPUnit、镜像构建和独立 Web 容器冒烟均由 CI 检查。
 
-## 版权与许可
+交互式空库安装使用 `php artisan vanillaimage:install`，补生成缩略图使用 `php artisan vanillaimage:thumbnails`。镜像更新按上文执行。
 
-原项目版权声明
+## 来源与许可证
 
-> Copyright (c) 2018-present Lsky Pro.
-
-VanillaImage 采用 GNU 通用公共许可证第 3 版（GPL v3），完整条款见 [LICENSE](LICENSE)。
+项目采用 GNU General Public License v3.0 并保留原有版权。 [版权及源码来源](public/NOTICE.txt) · [许可证](LICENSE)
