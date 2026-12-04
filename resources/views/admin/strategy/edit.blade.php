@@ -12,7 +12,7 @@
                         <div class="col-span-6">
                             <label class="block">
                                 <span class="text-gray-700">选择角色组</span>
-                                <x-select name="groups[]" class="block w-full mt-1 form-multiselect" multiple>
+                                <x-select name="groups[]" aria-label="允许的角色组" class="block w-full mt-1 form-multiselect" multiple>
                                     @foreach(\App\Models\Group::query()->get() as $group)
                                         <option value="{{ $group->id }}" {{ $strategy->groups->where('id', $group->id)->isNotEmpty() ? 'selected' : '' }}>{{ $group->name }}</option>
                                     @endforeach
@@ -32,7 +32,7 @@
 
                         <div class="col-span-6 sm:col-span-3">
                             <label for="key" class="block text-sm font-medium text-gray-700"><span class="text-red-600">*</span>储存策略</label>
-                            <x-select autocomplete="key" disabled>
+                            <x-select aria-label="储存驱动" disabled>
                                 @foreach(\App\Models\Strategy::DRIVERS as $key => $driver)
                                     <option value="{{ $key }}" {{ $key === $strategy->key ? 'selected' : '' }}>{{ $driver }}</option>
                                 @endforeach
@@ -57,7 +57,7 @@
                             <div class="col-span-6">
                                 <div class="col-span-6 sm:col-span-3 mb-4">
                                     <label for="configs[root]" class="block text-sm font-medium text-gray-700">储存路径</label>
-                                    <x-input type="text" name="configs[root]" id="configs[root]" autocomplete="text" placeholder="图片保存位置，默认：{{ config('filesystems.disks.uploads.root') }}" value="{{ $strategy->configs->get('root') }}" />
+                                    <x-input type="text" name="configs[root]" id="configs[root]" placeholder="图片保存位置，默认：{{ config('filesystems.disks.uploads.root') }}" value="{{ $strategy->configs->get('root') }}" />
                                     <small class="text-orange-500"><i class="fas fa-exclamation"></i> 储存路径为绝对路径，设置错误或没有读写权限可能会导致图片保存失败。如果储存路径与其他策略相同，那么请注意使用角色组的路径命名规则、文件命名规则来区分不同文件夹，否则可能会因为名称重复而导致图片物理文件被覆盖。</small>
                                 </div>
                             </div>
@@ -222,7 +222,7 @@
                             </div>
                             <div class="col-span-6 sm:col-span-3 mb-4">
                                 <label for="configs[root]" class="block text-sm font-medium text-gray-700"><span class="text-red-600">*</span>根目录</label>
-                                <x-input type="text" name="configs[root]" id="configs[root]" autocomplete="text" placeholder="请输入根目录路径" value="{{ $strategy->configs->get('root') }}" />
+                                <x-input type="text" name="configs[root]" id="configs[root]" placeholder="请输入根目录路径" value="{{ $strategy->configs->get('root') }}" />
                             </div>
                             <div class="col-span-3 sm:col-span-2 mb-4">
                                 <label for="configs[host]" class="block text-sm font-medium text-gray-700"><span class="text-red-600">*</span>主机地址</label>
@@ -250,7 +250,7 @@
                             </div>
                             <div class="col-span-6">
                                 <label for="configs[use_agent]" class="block text-sm font-medium mb-2 text-gray-700">是否使用代理</label>
-                                <x-switch id="configs[use_agent]" name="configs[use_agent]" value="1" :checked="(bool)$strategy->configs->get('use_agent')"></x-switch>
+                                <x-switch id="configs[use_agent]" name="configs[use_agent]" aria-label="启用代理" value="1" :checked="(bool)$strategy->configs->get('use_agent')"></x-switch>
                             </div>
                         </div>
                         @endif
@@ -272,7 +272,7 @@
                             </div>
                             <div class="col-span-6 sm:col-span-3 mb-4">
                                 <label for="configs[root]" class="block text-sm font-medium text-gray-700"><span class="text-red-600">*</span>根目录</label>
-                                <x-input type="text" name="configs[root]" id="configs[root]" autocomplete="text" placeholder="请输入根目录路径" value="{{ $strategy->configs->get('root') }}" />
+                                <x-input type="text" name="configs[root]" id="configs[root]" placeholder="请输入根目录路径" value="{{ $strategy->configs->get('root') }}" />
                             </div>
                             <div class="col-span-3 sm:col-span-2 mb-4">
                                 <label for="configs[host]" class="block text-sm font-medium text-gray-700"><span class="text-red-600">*</span>主机地址</label>
@@ -293,11 +293,11 @@
                             </div>
                             <div class="col-span-6">
                                 <label for="configs[ssl]" class="block text-sm font-medium mb-2 text-gray-700">加密连接</label>
-                                <x-switch id="configs[ssl]" name="configs[ssl]" value="1" :checked="(bool)$strategy->configs->get('ssl')"></x-switch>
+                                <x-switch id="configs[ssl]" name="configs[ssl]" aria-label="使用 SSL" value="1" :checked="(bool)$strategy->configs->get('ssl')"></x-switch>
                             </div>
                             <div class="col-span-6">
                                 <label for="configs[passive]" class="block text-sm font-medium my-2 text-gray-700">被动模式</label>
-                                <x-switch id="configs[passive]" name="configs[passive]" value="1" :checked="(bool)$strategy->configs->get('passive')"></x-switch>
+                                <x-switch id="configs[passive]" name="configs[passive]" aria-label="使用被动模式" value="1" :checked="(bool)$strategy->configs->get('passive')"></x-switch>
                             </div>
                         </div>
                         @endif

@@ -8,7 +8,7 @@
         </p>
     @endif
     <div class="my-6 md:my-9">
-        <p class="mb-3 font-semibold text-lg text-gray-700">概览</p>
+        <h2 class="section-title">概览</h2>
         <div class="relative grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
             <div class="flex justify-between rounded-md bg-white p-3 overflow-hidden shadow-custom">
                 <div class="flex flex-col justify-between space-y-2 w-[80%]">
@@ -17,7 +17,7 @@
                     </p>
                     <p class="text-md text-gray-600">图片数量</p>
                 </div>
-                <i class="fas fa-images text-red-600 text-2xl"></i>
+                <i class="fas fa-images metric-icon" aria-hidden="true"></i>
             </div>
             <div class="flex justify-between rounded-md bg-white p-3 overflow-hidden shadow-custom">
                 <div class="flex flex-col justify-between space-y-2 w-[80%]">
@@ -26,7 +26,7 @@
                     </p>
                     <p class="text-md text-gray-600">相册数量</p>
                 </div>
-                <i class="fas fa-tags text-lime-600 text-2xl"></i>
+                <i class="fas fa-tags metric-icon" aria-hidden="true"></i>
             </div>
             <div class="flex justify-between rounded-md bg-white p-3 overflow-hidden shadow-custom">
                 <div class="flex flex-col justify-between space-y-2 w-[80%]">
@@ -35,7 +35,7 @@
                     </p>
                     <p class="text-md text-gray-600">用户数量</p>
                 </div>
-                <i class="fas fa-users text-blue-600 text-2xl"></i>
+                <i class="fas fa-users metric-icon" aria-hidden="true"></i>
             </div>
             <div class="flex justify-between rounded-md bg-white p-3 overflow-hidden shadow-custom">
                 <div class="flex flex-col justify-between space-y-2 w-[80%]">
@@ -44,7 +44,7 @@
                     </p>
                     <p class="text-md text-gray-600">占用储存</p>
                 </div>
-                <i class="fas fa-server text-cyan-600 text-2xl"></i>
+                <i class="fas fa-server metric-icon" aria-hidden="true"></i>
             </div>
 
             <div class="flex justify-between rounded-md bg-white p-3 overflow-hidden shadow-custom">
@@ -52,37 +52,37 @@
                     <p class="font-bold text-2xl text-zinc-700 truncate">{{ \App\Utils::shortenNumber($numbers['today']) }}</p>
                     <p class="text-md text-gray-600">今日上传</p>
                 </div>
-                <i class="fas fa-upload text-zinc-600 text-2xl"></i>
+                <i class="fas fa-upload metric-icon" aria-hidden="true"></i>
             </div>
             <div class="flex justify-between rounded-md bg-white p-3 overflow-hidden shadow-custom">
                 <div class="flex flex-col justify-between space-y-2 w-[80%]">
                     <p class="font-bold text-2xl text-zinc-700 truncate">{{ \App\Utils::shortenNumber($numbers['yesterday']) }}</p>
                     <p class="text-md text-gray-600">昨日上传</p>
                 </div>
-                <i class="fas fa-upload text-zinc-600 text-2xl"></i>
+                <i class="fas fa-upload metric-icon" aria-hidden="true"></i>
             </div>
             <div class="flex justify-between rounded-md bg-white p-3 overflow-hidden shadow-custom">
                 <div class="flex flex-col justify-between space-y-2 w-[80%]">
                     <p class="font-bold text-2xl text-zinc-700 truncate">{{ \App\Utils::shortenNumber($numbers['week']) }}</p>
                     <p class="text-md text-gray-600">本周上传</p>
                 </div>
-                <i class="fas fa-upload text-zinc-600 text-2xl"></i>
+                <i class="fas fa-upload metric-icon" aria-hidden="true"></i>
             </div>
             <div class="flex justify-between rounded-md bg-white p-3 overflow-hidden shadow-custom">
                 <div class="flex flex-col justify-between space-y-2 w-[80%]">
                     <p class="font-bold text-2xl text-zinc-700 truncate">{{ \App\Utils::shortenNumber($numbers['month']) }}</p>
                     <p class="text-md text-gray-600">本月上传</p>
                 </div>
-                <i class="fas fa-upload text-zinc-600 text-2xl"></i>
+                <i class="fas fa-upload metric-icon" aria-hidden="true"></i>
             </div>
         </div>
 
-        <p class="mb-3 font-semibold text-lg text-gray-700">趋势</p>
+        <h2 class="section-title">趋势</h2>
         <div class="relative p-4 rounded-md bg-white h-80 mb-8 shadow-custom" id="chart">
             <canvas></canvas>
         </div>
 
-        <p class="mb-3 font-semibold text-lg text-gray-700">系统情况</p>
+        <h2 class="section-title">系统情况</h2>
         <div class="relative rounded-md bg-white mb-8 overflow-hidden shadow-custom">
             <dl>
                 <div class="bg-gray-50 px-4 py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
@@ -118,7 +118,7 @@
             </dl>
         </div>
 
-        <p class="mb-3 font-semibold text-lg text-gray-700">软件信息</p>
+        <h2 class="section-title">软件信息</h2>
         <div class="relative rounded-md bg-white mb-8 overflow-hidden shadow-custom">
             <dl>
                 <div class="bg-gray-50 px-4 py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
@@ -157,12 +157,14 @@
                 let options;
 
                 options = {
-                    responsive: true,
+                    color: ['#9e472f', '#3d604c', '#7c4f20', '#655e81'],
+                    textStyle: { color: '#62594e' },
+                    aria: { enabled: true },
                     title: {
-                        text: '近 30 天内统计'
+                        text: '近 30 天内统计', textStyle: {color: '#28231d'}
                     },
                     tooltip: {
-                        trigger: 'axis'
+                        trigger: 'axis', backgroundColor: '#fffcf7', borderColor: '#ded5c8', textStyle: {color: '#28231d'}
                     },
                     legend: {
                         top: '10%',
@@ -198,9 +200,7 @@
 
                 options && myChart.setOption(options);
 
-                window.onresize = function() {
-                    myChart.resize();
-                }
+                new ResizeObserver(() => myChart.resize()).observe(chartDom);
             })
         </script>
     @endpush

@@ -1,0 +1,17 @@
+body { color: #28231d; background: #f7f4ed; font: 16px/1.6 system-ui, sans-serif; margin: 0; }
+.wrapper, .content { width: 100%; background: #f7f4ed; }
+.header { text-align: center; padding: 28px 16px; font: bold 25px Georgia, serif; }
+.header a { color: #28231d; text-decoration: none; }
+.body { width: 100%; }
+.inner-body { background: #fffcf7; border: 1px solid #ded5c8; border-radius: 12px; margin: 0 auto; }
+.content-cell { padding: 28px; color: #28231d; font: 16px/1.6 system-ui, sans-serif; overflow-wrap: anywhere; }
+h1, h2 { color: #28231d; font-family: Georgia, serif; font-weight: bold; line-height: 1.2; }
+a { color: #803822; }
+.action { margin: 24px auto; text-align: center; }
+.button { background: #9e472f; border: 1px solid #9e472f; border-radius: 8px; color: #ffffff; display: inline-block; padding: 10px 20px; text-decoration: none; }
+.button-error { background: #8a3835; color: #ffffff; }
+.button-success { background: #3d604c; color: #ffffff; }
+.subcopy { border-top: 1px solid #ded5c8; margin-top: 22px; padding-top: 12px; color: #62594e; font-size: 13px; overflow-wrap: anywhere; }
+.footer { margin: 0 auto; text-align: center; color: #62594e; font-size: 13px; }
+.footer .content-cell { font-size: 13px; color: #62594e; }
+.panel { background: #f0eae0; padding: 10px 15px; }

@@ -4,9 +4,9 @@
     <div class="p-2">
         <form class="w-full flex items-center justify-center py-3 md:py-5 lg:py-7" action="{{ route('admin.images') }}" method="get">
             <div class="w-full md:w-[70%] lg:w-[60%] flex flex-col">
-                <input class="px-4 py-2 text-md rounded-md bg-white" name="keywords" placeholder="输入关键字回车搜索..." value="{{ request('keywords') }}" />
+                <input class="px-4 py-2 text-md rounded-md bg-white" name="keywords" aria-label="搜索图片" placeholder="输入关键字回车搜索..." value="{{ request('keywords') }}" />
                 <div class="w-full flex justify-end">
-                    <a href="javascript:void(0)" id="grammar" class="inline-block mt-2 text-xs text-gray-600">高级搜索语法</a>
+                    <button type="button" id="grammar" class="header-button">高级搜索语法</button>
                 </div>
             </div>
         </form>
@@ -14,7 +14,7 @@
         @if($images->isNotEmpty())
             <div class="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-8 gap-2">
                 @foreach($images as $image)
-                <div data-json='{{ $image->toJson() }}' class="item relative flex flex-col items-center justify-center overflow-hidden rounded-md cursor-pointer group">
+                <div data-json='{{ $image->toJson() }}' class="item admin-image-card">
                     <div class="flex absolute top-1 left-1 z-[1] space-x-1">
                         @if($image->is_unhealthy)
                             <span class="bg-red-500 text-white rounded-md text-sm px-1 py-0">违规</span>
@@ -23,16 +23,16 @@
                             <span class="bg-white rounded-md text-sm px-1 py-0">Gif</span>
                         @endif
                     </div>
-                    <img class="w-full h-36 object-cover transition-all group-hover:brightness-50" src="{{ $image->thumb_url }}">
+                    <button type="button" class="admin-image-open" aria-label="查看 {{ $image->filename }}"><img class="w-full h-36 object-cover" src="{{ $image->thumb_url }}" alt="" loading="lazy"></button>
 
-                    <div class="absolute top-2 right-2 space-x-1 hidden group-hover:flex">
-                        <i data-id="{{ $image->id }}" class="delete fas fa-trash text-red-500 w-4 h-4"></i>
+                    <div class="admin-image-actions">
+                        <button type="button" data-id="{{ $image->id }}" class="delete icon-button" aria-label="删除图片"><i class="fas fa-trash" aria-hidden="true"></i></button>
                     </div>
 
                     <div class="p-2 bg-white w-full flex items-center">
                         @if($image->user)
-                            <div class="item-user flex items-center">
-                                <img src="{{ $image->user->avatar }}" class="w-6 h-6 rounded-full">
+                            <button type="button" class="item-user flex items-center">
+                                <x-avatar :url="$image->user->avatar" />
                                 <span class="ml-2 truncate group-hover:text-blue-500">{{ $image->user->name }}</span>
                             </div>
                         @else
@@ -53,7 +53,7 @@
         @endif
     </div>
 
-    <x-modal id="content-modal">
+    <x-modal id="content-modal" title="图片详情">
         <div id="modal-content"></div>
     </x-modal>
 
@@ -347,34 +347,36 @@
             }
 
             $('#grammar').click(function () {
+                $('#content-modal-title').text('高级搜索语法');
                 $('#modal-content').html($('#search-grammar-tpl').html());
                 modal.open('content-modal')
             });
 
-            $('.item').click(function () {
-                let image = $(this).data('json');
+            $('.admin-image-open').click(function () {
+                let image = $(this).closest('.item').data('json');
+                $('#content-modal-title').text('图片详情');
                 let previewUrl = ['psd', 'tif'].indexOf(image.extension) === -1 ? image.url : image.thumb_url;
                 let html = $('#image-tpl').html()
                     .replace(/__id__/g, image.id)
-                    .replace(/__url__/g, previewUrl)
-                    .replace(/__user_name__/g, image.user ? image.user.name+'('+image.user.email+')' : '游客')
-                    .replace(/__user_email__/g, image.user ? image.user.email : '-')
-                    .replace(/__album_name__/g, image.album ? image.album.name : '-')
-                    .replace(/__group_name__/g, image.group ? image.group.name : '-')
-                    .replace(/__strategy_name__/g, image.strategy ? image.strategy.name : '-')
-                    .replace(/__name__/g, image.name)
-                    .replace(/__origin_name__/g, image.origin_name)
-                    .replace(/__pathname__/g, image.pathname)
+                    .replace(/__url__/g, () => window.viEscapeHtml(previewUrl))
+                    .replace(/__user_name__/g, () => window.viEscapeHtml(image.user ? image.user.name+'('+image.user.email+')' : '游客'))
+                    .replace(/__user_email__/g, () => window.viEscapeHtml(image.user ? image.user.email : '-'))
+                    .replace(/__album_name__/g, () => window.viEscapeHtml(image.album ? image.album.name : '-'))
+                    .replace(/__group_name__/g, () => window.viEscapeHtml(image.group ? image.group.name : '-'))
+                    .replace(/__strategy_name__/g, () => window.viEscapeHtml(image.strategy ? image.strategy.name : '-'))
+                    .replace(/__name__/g, () => window.viEscapeHtml(image.name))
+                    .replace(/__origin_name__/g, () => window.viEscapeHtml(image.origin_name))
+                    .replace(/__pathname__/g, () => window.viEscapeHtml(image.pathname))
                     .replace(/__size__/g, utils.formatSize(image.size * 1024))
-                    .replace(/__mimetype__/g, image.mimetype)
-                    .replace(/__md5__/g, image.md5)
-                    .replace(/__sha1__/g, image.sha1)
+                    .replace(/__mimetype__/g, () => window.viEscapeHtml(image.mimetype))
+                    .replace(/__md5__/g, () => window.viEscapeHtml(image.md5))
+                    .replace(/__sha1__/g, () => window.viEscapeHtml(image.sha1))
                     .replace(/__width__/g, image.width)
                     .replace(/__height__/g, image.height)
                     .replace(/__permission__/g, image.permission === {{ \App\Enums\ImagePermission::Public }} ? '<i class="fas fa-eye text-red-500"></i> 公开' : '<i class="fas fa-eye-slash text-green-500"></i> 私有')
                     .replace(/__is_unhealthy__/g, image.is_unhealthy ? '<span class="text-red-500"><i class="fas fa-exclamation-triangle"></i> 是</span>' : '否')
-                    .replace(/__uploaded_ip__/g, image.uploaded_ip)
-                    .replace(/__created_at__/g, image.created_at);
+                    .replace(/__uploaded_ip__/g, () => window.viEscapeHtml(image.uploaded_ip))
+                    .replace(/__created_at__/g, () => window.viEscapeHtml(image.created_at));
 
                 $('#modal-content').html(html);
 
@@ -383,19 +385,20 @@
 
             $('.item-user').click(function (e) {
                 e.stopPropagation();
+                $('#content-modal-title').text('上传者详情');
                 let user = $(this).closest('.item').data('json').user || {};
                 let html = $('#user-tpl').html()
-                    .replace(/__avatar__/g, user.avatar)
-                    .replace(/__name__/g, user.name)
-                    .replace(/__email__/g, user.email)
+                    .replace(/__avatar__/g, () => window.viEscapeHtml(user.avatar))
+                    .replace(/__name__/g, () => window.viEscapeHtml(user.name))
+                    .replace(/__email__/g, () => window.viEscapeHtml(user.email))
                     .replace(/__capacity__/g, utils.formatSize(user.capacity * 1024))
                     .replace(/__used_capacity__/g, utils.formatSize(user.images_sum_size * 1024))
                     .replace(/__image_num__/g, user.image_num)
                     .replace(/__album_num__/g, user.album_num)
-                    .replace(/__registered_ip__/g, user.registered_ip || '-')
+                    .replace(/__registered_ip__/g, () => window.viEscapeHtml(user.registered_ip || '-'))
                     .replace(/__status__/g, user.status === 1 ? '<span class="text-green-500">正常</span>' : '<span class="text-red-500">冻结</span>')
-                    .replace(/__email_verified_at__/g, user.email_verified_at || '-')
-                    .replace(/__created_at__/g, user.created_at);
+                    .replace(/__email_verified_at__/g, () => window.viEscapeHtml(user.email_verified_at || '-'))
+                    .replace(/__created_at__/g, () => window.viEscapeHtml(user.created_at));
 
                 $('#modal-content').html(html);
 

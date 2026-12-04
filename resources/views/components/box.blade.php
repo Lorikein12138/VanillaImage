@@ -1,6 +1,4 @@
-<div class="rounded w-full overflow-hidden shadow-custom">
-    <div class="px-4 py-3 bg-slate-50 text-gray-800 text-md truncate">{{ $title }}</div>
-    <div class="bg-white w-full">
-        {{ $content }}
-    </div>
-</div>
+<section class="vi-card">
+    <h2 class="vi-card-heading">{{ $title }}</h2>
+    <div class="vi-card-content">{{ $content }}</div>
+</section>
