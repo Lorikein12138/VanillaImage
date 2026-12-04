@@ -15,7 +15,7 @@
 <body>
 <header class="site-header">
     <div class="site-header-inner">
-        <span class="site-brand"><span class="site-brand-mark" aria-hidden="true"><i class="fas fa-image"></i></span><span>VanillaImage</span></span>
+        <span class="site-brand"><img class="site-brand-mark" src="{{ asset('favicon.ico') }}" width="34" height="34" alt=""><span>VanillaImage</span></span>
     </div>
 </header>
 <main class="install-shell">
