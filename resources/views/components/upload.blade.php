@@ -34,8 +34,6 @@
             <div id="upload-preview"></div>
         </section>
     </div>
-    <p class="upload-warning"><i class="fas fa-info-circle" aria-hidden="true"></i> 请勿上传违反中国大陆和香港法律的图片，违者后果自负。</p>
-
     <section id="links-container" class="upload-panel upload-results" aria-labelledby="upload-results-title" hidden>
         <div class="upload-section-heading">
             <h2 id="upload-results-title">图片链接</h2>
