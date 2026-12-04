@@ -3,9 +3,9 @@
 <x-app-layout>
     <div class="my-6 md:my-9">
         <form action="{{ route('admin.strategies') }}" method="get">
-            <div class="mb-3 flex justify-between w-full">
+            <div class="admin-searchbar w-full">
                 <x-button type="button" onclick="window.location.href = '{{ route('admin.strategy.create') }}'">创建储存策略</x-button>
-                <input class="px-2 text-sm rounded-md bg-white border-transparent focus:border-gray-500 focus:bg-white focus:ring-0" name="keywords" placeholder="输入名称回车搜索..." value="{{ request('keywords') }}" />
+                <input class="px-2 text-sm rounded-md bg-white border-transparent focus:border-gray-500 focus:bg-white focus:ring-0" name="keywords" aria-label="搜索关键字" placeholder="输入名称回车搜索..." value="{{ request('keywords') }}" />
             </div>
         </form>
 
@@ -15,7 +15,7 @@
                 <td class="px-6 py-4 whitespace-nowrap">{{ $strategy->id }}</td>
                 <td class="px-6 py-4 whitespace-nowrap name">{{ $strategy->name }}</td>
                 <td class="px-6 py-4 whitespace-nowrap">
-                    <span class="rounded-md bg-sky-500 text-sm text-white py-1 px-4">
+                    <span class="vi-badge">
                         {{ \App\Models\Strategy::DRIVERS[$strategy->key] }}
                     </span>
                 </td>

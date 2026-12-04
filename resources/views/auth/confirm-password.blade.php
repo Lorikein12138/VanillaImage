@@ -1,10 +1,7 @@
+@section('title', '确认密码')
+
 <x-guest-layout>
-    <x-auth-card>
-        <x-slot name="logo">
-            <a href="/">
-                <x-application-logo class="w-20 h-20 fill-current text-gray-500 text-4xl" />
-            </a>
-        </x-slot>
+    <x-auth-card title="确认密码">
 
         <div class="mb-4 text-sm text-gray-600">
             {{ __('This is a secure area of the application. Please confirm your password before continuing.') }}

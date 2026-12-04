@@ -3,9 +3,9 @@
 <x-app-layout>
     <div class="my-6 md:my-9">
         <form action="{{ route('admin.groups') }}" method="get">
-            <div class="mb-3 flex justify-between w-full">
+            <div class="admin-searchbar w-full">
                 <x-button type="button" onclick="window.location.href = '{{ route('admin.group.create') }}'">创建角色组</x-button>
-                <input class="px-2 text-sm rounded-md bg-white border-transparent focus:border-gray-500 focus:bg-white focus:ring-0" name="keywords" placeholder="输入名称回车搜索..." value="{{ request('keywords') }}" />
+                <input class="px-2 text-sm rounded-md bg-white border-transparent focus:border-gray-500 focus:bg-white focus:ring-0" name="keywords" aria-label="搜索关键字" placeholder="输入名称回车搜索..." value="{{ request('keywords') }}" />
             </div>
         </form>
 

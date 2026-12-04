@@ -3,13 +3,13 @@
 <x-app-layout>
     <div class="my-6 md:my-9">
         <form id="search-form" action="{{ route('admin.users') }}" method="get">
-            <div class="mb-3 flex justify-between">
-                <select name="status" class="text-sm rounded-md bg-white border-transparent focus:border-gray-500 focus:bg-white focus:ring-0" onchange="$('#search-form').submit()">
+            <div class="admin-searchbar">
+                <select name="status" aria-label="筛选状态" class="text-sm rounded-md bg-white border-transparent focus:border-gray-500 focus:bg-white focus:ring-0" onchange="$('#search-form').submit()">
                     @foreach($statuses as $key => $status)
                         <option value="{{ $key }}" {{ request('status', -1) == $key ? 'selected' : '' }}>{{ $status }}</option>
                     @endforeach
                 </select>
-                <input class="px-2 text-sm rounded-md bg-white border-transparent focus:border-gray-500 focus:bg-white focus:ring-0" name="keywords" placeholder="输入关键字回车搜索..." value="{{ request('keywords') }}" />
+                <input class="px-2 text-sm rounded-md bg-white border-transparent focus:border-gray-500 focus:bg-white focus:ring-0" name="keywords" aria-label="搜索关键字" placeholder="输入关键字回车搜索..." value="{{ request('keywords') }}" />
             </div>
         </form>
 
@@ -20,7 +20,7 @@
                 <td class="px-6 py-4 whitespace-nowrap">{{ $user->name }}</td>
                 <td class="px-6 py-4 whitespace-nowrap">{{ $user->email }}</td>
                 <td class="px-6 py-4 whitespace-nowrap">
-                    <span class="rounded-md bg-sky-500 text-sm text-white py-1 px-4">
+                    <span class="vi-badge">
                         {{ $user->group->name ?? '-' }}
                     </span>
                 </td>
@@ -28,9 +28,9 @@
                 <td class="px-6 py-4 whitespace-nowrap">{{ \App\Utils::formatSize(($user->capacity - $user->images_sum_size) * 1024) }}</td>
                 <td class="px-6 py-4 whitespace-nowrap">{{ $user->image_num }}</td>
                 <td class="px-6 py-4 whitespace-nowrap">{{ $user->album_num }}</td>
-                <td class="px-6 py-4 whitespace-nowrap">{{ $user->status ? '正常' : '冻结' }}</td>
+                <td class="px-6 py-4 whitespace-nowrap"><span class="vi-badge {{ $user->status ? 'is-success' : 'is-warning' }}">{{ $user->status ? '正常' : '冻结' }}</span></td>
                 <td class="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
-                    <a href="javascript:void(0)" data-operate="detail" class="text-teal-600 hover:text-teal-900">详细</a>
+                    <a href="javascript:void(0)" data-operate="detail" class="vi-table-link">详细</a>
                     <a href="{{ route('admin.user.edit', ['id' => $user->id]) }}" class="text-indigo-600 hover:text-indigo-900">编辑</a>
                     @if(Auth::user()->id != $user->id)
                         <a href="javascript:void(0)" data-operate="delete" class="text-red-600 hover:text-red-900">删除</a>
@@ -48,7 +48,7 @@
         @endif
     </div>
 
-    <x-modal id="user-modal">
+    <x-modal id="user-modal" title="用户详情">
         <div id="modal-content"></div>
     </x-modal>
 
@@ -121,17 +121,17 @@
             $('[data-operate="detail"]').click(function () {
                 let user = $(this).closest('tr').data('json');
                 let html = $('#user-tpl').html()
-                    .replace(/__avatar__/g, user.avatar)
-                    .replace(/__name__/g, user.name)
-                    .replace(/__email__/g, user.email)
+                    .replace(/__avatar__/g, () => window.viEscapeHtml(user.avatar))
+                    .replace(/__name__/g, () => window.viEscapeHtml(user.name))
+                    .replace(/__email__/g, () => window.viEscapeHtml(user.email))
                     .replace(/__capacity__/g, utils.formatSize(user.capacity * 1024))
                     .replace(/__surplus_capacity__/g, utils.formatSize((user.capacity - user.images_sum_size) * 1024))
                     .replace(/__image_num__/g, user.image_num)
                     .replace(/__album_num__/g, user.album_num)
-                    .replace(/__registered_ip__/g, user.registered_ip || '-')
+                    .replace(/__registered_ip__/g, () => window.viEscapeHtml(user.registered_ip || '-'))
                     .replace(/__status__/g, user.status === 1 ? '<span class="text-green-500">正常</span>' : '<span class="text-red-500">冻结</span>')
-                    .replace(/__email_verified_at__/g, user.email_verified_at || '-')
-                    .replace(/__created_at__/g, user.created_at);
+                    .replace(/__email_verified_at__/g, () => window.viEscapeHtml(user.email_verified_at || '-'))
+                    .replace(/__created_at__/g, () => window.viEscapeHtml(user.created_at));
 
                 $('#modal-content').html(html);
 

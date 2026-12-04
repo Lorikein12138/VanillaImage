@@ -17,11 +17,11 @@
                         @endif
                         <a target="_blank" href="{{ $image->url }}">
                             <div class="relative overflow-hidden w-full h-32">
-                                <img class="grow object-cover object-center w-full h-full" src="{{ $image->thumb_url }}"/>
+                                <img class="grow object-cover object-center w-full h-full" src="{{ $image->thumb_url }}" alt="{{ $image->filename }}" loading="lazy">
                             </div>
                         </a>
                         <a target="_blank" href="{{ $image->user->url ?: 'javascript:void(0)' }}" class="flex justify-between items-center px-3 py-2 bg-white overflow-hidden group">
-                            <img src="{{ $image->user->avatar }}" class="w-6 h-6 rounded-full">
+                            <x-avatar :url="$image->user->avatar" />
                             <p class="ml-2 truncate group-hover:text-blue-500">{{ $image->user->name }}</p>
                         </a>
                     </div>
@@ -41,7 +41,7 @@
             var $grid = $('.images-grid').masonry({
                 itemSelector: '.grid-item',
                 columnWidth: '.grid-sizer',
-                duration: '0.8s',
+                transitionDuration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : '0.18s',
                 resize: true,
                 initLayout: true,
                 percentPosition: true,

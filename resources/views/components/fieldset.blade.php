@@ -1,4 +1,4 @@
-<fieldset>
+<fieldset class="vi-fieldset">
     <legend class="text-base font-medium text-gray-900">{{ $title }}</legend>
     @isset($faq)
         <p class="text-sm text-gray-500">{!! $faq !!}</p>

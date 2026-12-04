@@ -1,9 +1,13 @@
-<div class="min-h-screen flex flex-col sm:justify-center items-center pt-6 sm:pt-0 bg-gray-100 px-4">
-    <div>
-        {{ $logo }}
-    </div>
+@props(['title'])
 
-    <div class="w-full sm:max-w-md mt-6 px-6 py-4 bg-white overflow-hidden sm:rounded-lg shadow-custom">
-        {{ $slot }}
+<header class="site-header">
+    <div class="site-header-inner">
+        @include('layouts.brand')
     </div>
-</div>
+</header>
+<main id="main-content" class="auth-shell" tabindex="-1">
+    <section class="auth-panel" aria-labelledby="auth-heading">
+        <h1 id="auth-heading">{{ $title }}</h1>
+        {{ $slot }}
+    </section>
+</main>

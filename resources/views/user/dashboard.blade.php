@@ -2,36 +2,17 @@
 
 <x-app-layout>
     <div class="my-6 md:my-9">
-        <div class="space-y-6 md:space-y-0 md:grid md:grid-cols-2 xl:grid-cols-4 md:gap-x-4 xl:gap-x-8 md:gap-y-4 xl:gap-y-8">
-            <div class="flex bg-white rounded p-4 space-x-4 shadow-custom">
-                <i class="fas fa-images text-amber-500 text-5xl"></i>
-                <div class="flex flex-col">
-                    <p class="text-gray-700 text-sm">图片数量</p>
-                    <p class="text-gray-800 font-semibold text-xl">{{ $user->image_num }}</p>
-                </div>
-            </div>
-            <div class="flex bg-white rounded p-4 space-x-4 shadow-custom">
-                <i class="fas fa-hdd text-red-500 text-5xl"></i>
-                <div class="flex flex-col">
-                    <p class="text-gray-700 text-sm">可用储存</p>
-                    <p class="text-gray-800 font-semibold text-xl">{{ \App\Utils::formatSize(($user->capacity - $user->use_capacity) * 1024) }}</p>
-                </div>
-            </div>
-            <div class="flex bg-white rounded p-4 space-x-4 shadow-custom">
-                <i class="fas fa-hdd text-green-500 text-5xl"></i>
-                <div class="flex flex-col">
-                    <p class="text-gray-700 text-sm">使用储存</p>
-                    <p class="text-gray-800 font-semibold text-xl">{{ \App\Utils::formatSize($user->use_capacity * 1024) }}</p>
-                </div>
-            </div>
-            <div class="flex bg-white rounded p-4 space-x-4 shadow-custom">
-                <i class="fas fa-hdd text-emerald-500 text-5xl"></i>
-                <div class="flex flex-col">
-                    <p class="text-gray-700 text-sm">总储存</p>
-                    <p class="text-gray-800 font-semibold text-xl">{{ \App\Utils::formatSize($user->capacity * 1024) }}</p>
-                </div>
-            </div>
-        </div>
+        <section class="vi-card dashboard-overview" aria-label="容量和图片统计">
+            <dl class="dashboard-metrics">
+                <div><dt>图片数量</dt><dd>{{ $user->image_num }} <small>张</small></dd></div>
+                <div><dt>使用储存</dt><dd>{{ \App\Utils::formatSize($user->use_capacity * 1024) }}</dd></div>
+                <div><dt>可用储存</dt><dd>{{ \App\Utils::formatSize(($user->capacity - $user->use_capacity) * 1024) }}</dd></div>
+                <div><dt>总储存</dt><dd>{{ \App\Utils::formatSize($user->capacity * 1024) }}</dd></div>
+            </dl>
+            @if($user->capacity > 0)
+                <progress aria-label="储存使用量" max="{{ $user->capacity }}" value="{{ $user->use_capacity }}"></progress>
+            @endif
+        </section>
 
         <div class="flex md:mt-8 flex-col-reverse md:flex-row space-y-6 md:space-y-0 md:space-x-4">
             <div class="w-full mt-4 md:mt-0">
@@ -75,9 +56,9 @@
                                 <p class="basis-2/3 truncate text-gray-800">{{ $user->registered_ip }}</p>
                             </div>
                             @if(\App\Utils::config(\App\Enums\ConfigKey::IsUserNeedVerify) && !$user->email_verified_at)
-                                <p class="p-2 text-sm rounded bg-red-400 text-white">
+                                <p class="vi-message vi-message-warning">
                                     你的账号尚未激活，功能受限，请根据激活邮件指引激活账号，如果你没有收到邮件，请点击
-                                    <a id="send-verify-email" href="javascript:void(0)" class="text-green-400">这里</a>
+                                    <a id="send-verify-email" href="javascript:void(0)" class="warning-link">这里</a>
                                     重新发送。
                                 </p>
                             @endif

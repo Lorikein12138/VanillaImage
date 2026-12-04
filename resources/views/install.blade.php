@@ -2,28 +2,31 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="relative min-full">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>VanillaImage 安装程序</title>
 
-    <!-- Fonts -->
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap">
-    <link rel="stylesheet" href="{{ asset('css/fontawesome.css') }}">
+    <meta name="theme-color" content="#F7F4ED">
+    @include('layouts.assets')
+    @include('layouts.interface')
 
-    <!-- Styles -->
-    <link rel="stylesheet" href="{{ asset('css/common.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}">
-
-    <!-- Scripts -->
     <script src="{{ asset('js/app.js') }}"></script>
 </head>
-<body class="font-sans antialiased">
-<div class="min-h-screen text-gray-900 bg-gray-100">
-    <div class="min-h-screen flex justify-center items-center px-6 py-10 md:py-20">
-        <div class="md:w-[600px]">
-            <h1 class="text-gray-700 text-3xl">Install VanillaImage</h1>
-            <div id="checking" class="mt-4 p-6 rounded-md bg-white w-full">
-                <p class="text-md mb-4 block text-center">Step 1 > 运行环境检测</p>
+<body>
+<header class="site-header">
+    <div class="site-header-inner">
+        <span class="site-brand"><span class="site-brand-mark" aria-hidden="true"><i class="fas fa-image"></i></span><span>VanillaImage</span></span>
+    </div>
+</header>
+<main class="install-shell">
+    <h1>安装 VanillaImage</h1>
+    <ol class="install-steps" aria-label="安装进度">
+        <li aria-current="step">环境检查</li>
+        <li>数据库与账户</li>
+        <li>完成</li>
+    </ol>
+            <section id="checking" class="install-panel">
+                <h2 class="mb-4" tabindex="-1">运行环境检测</h2>
 
                 <div class="relative rounded-md bg-white overflow-hidden space-y-4 max-h-[500px] overflow-y-auto">
                     @foreach($extensions as $extension)
@@ -53,17 +56,17 @@
 
                 <div class="mt-6 text-right">
                     @if($status)
-                        <a href="javascript:void(0)" id="next" class="rounded-md px-4 py-2 bg-blue-500 text-white">下一步</a>
+                        <button type="button" id="next" class="vi-button">下一步</button>
                     @else
                         <span class="rounded-md px-4 py-2 bg-gray-400 text-white" disabled>检测未通过</span>
                     @endif
                 </div>
-            </div>
+            </section>
 
-            <div id="installing" class="mt-4 p-6 rounded-md bg-white w-full hidden">
-                <p class="text-md mb-4 block text-center">Step 2 > 配置数据库和管理员账号</p>
+            <section id="installing" class="install-panel hidden">
+                <h2 class="mb-4" tabindex="-1">配置数据库和管理员账号</h2>
 
-                <form class="w-full" method="post">
+                <form id="install-form" class="w-full" method="post">
                     <div class="px-3 py-4 bg-white sm:p-6">
                         <div class="grid grid-cols-6 gap-6">
                             <div class="col-span-6">
@@ -108,30 +111,28 @@
                     </div>
                 </form>
 
-                <p id="response" class="rounded-md text-red-500 bg-slate-700 p-4 hidden overflow-auto"></p>
+                <p id="response" class="vi-message vi-message-error hidden" role="alert"></p>
 
                 <div class="mt-6 text-right">
-                    <a href="javascript:void(0)" id="install" class="rounded-md px-4 py-2 bg-blue-500 text-white">立即安装</a>
+                    <button type="submit" form="install-form" id="install" class="vi-button">立即安装</button>
                 </div>
-            </div>
+            </section>
 
-            <div id="success" class="mt-4 p-6 rounded-md bg-white w-full hidden">
+            <section id="success" class="install-panel hidden">
                 <i class="fas fa-check-circle text-5xl text-teal-500"></i>
-                <p class="mt-4 text-lg">程序安装完成。</p>
+                <h2 class="mt-4" tabindex="-1">程序安装完成</h2>
                 <div class="mt-3 space-y-1 text-gray-600">
                     <p>你可以点击 <a class="text-green-500" href="{{ route('/') }}">这里</a> 去首页。</p>
                     <p>安装与更新说明请参阅 <a class="text-green-500" href="https://github.com/Lorikein12138/VanillaImage" target="_blank" rel="noopener noreferrer">VanillaImage 项目文档</a>。</p>
                     <p>这个页面将在下次访问时返回 404 错误，如果你想要重新安装，请删除程序根目录中的 installed.lock 文件，然后重新访问首页。</p>
                 </div>
-            </div>
-        </div>
-    </div>
-</div>
-</body>
+            </section>
+</main>
 <script>
     $('#next').click(function () {
         $('#checking').remove();
-        $('#installing').removeClass('hidden');
+        $('#installing').removeClass('hidden').find('h2').trigger('focus');
+        $('.install-steps li').removeAttr('aria-current').eq(1).attr('aria-current', 'step');
     });
 
     $('#connection').change(function () {
@@ -157,23 +158,29 @@
         }
     });
 
-    $('#install').click(function () {
-        if ($(this).attr('disabled')) {
+    $('#install-form').on('submit', function (event) {
+        event.preventDefault();
+        const button = $('#install');
+        if (button.prop('disabled')) {
             return;
         }
-        $(this).attr('disabled', true).removeClass('bg-blue-500').addClass('cursor-not-allowed bg-gray-400').text('执行安装中...')
+        button.prop('disabled', true).text('正在安装…');
         $('#response').html('').addClass('hidden');
         axios.post('{{ route('install') }}', $('#installing form').serialize()).then(response => {
             $('#response').addClass('hidden')
             if (response.data.status) {
                 $('#installing').hide();
-                $('#success').show();
+                $('#success').removeClass('hidden').find('h2').trigger('focus');
+                $('.install-steps li').removeAttr('aria-current').eq(2).attr('aria-current', 'step');
             } else {
-                $('#response').html(response.data.message + ' ' +(response.data.data.response || '')).removeClass('hidden');
+                $('#response').text(response.data.message + ' ' + (response.data.data?.response || '')).removeClass('hidden');
             }
+        }).catch(() => {
+            $('#response').text('安装请求失败，请检查连接后重试。').removeClass('hidden');
         }).finally(() => {
-            $(this).attr('disabled', false).removeClass('cursor-not-allowed bg-gray-400').addClass('bg-blue-500').text('立即安装')
+            button.prop('disabled', false).text('立即安装');
         });
     });
 </script>
+</body>
 </html>

@@ -6,8 +6,8 @@
 
 <x-app-layout>
     <div class="my-6 md:my-9">
-        <p class="mb-3 font-semibold text-lg text-gray-700">通用</p>
-        <form action="{{ route('admin.settings.save') }}">
+        <h2 class="section-title">通用</h2>
+        <form data-system-settings action="{{ route('admin.settings.save') }}">
             <div class="relative p-4 rounded-md bg-white mb-8 space-y-4 shadow-custom">
                 <div>
                     <label for="app_name" class="block text-sm font-medium text-gray-700"><span class="text-red-600">*</span>应用名称</label>
@@ -36,23 +36,23 @@
             </div>
         </form>
 
-        <p class="mb-3 font-semibold text-lg text-gray-700">控制</p>
-        <form action="{{ route('admin.settings.save') }}">
+        <h2 class="section-title">控制</h2>
+        <form data-system-settings action="{{ route('admin.settings.save') }}">
             <div class="relative p-4 rounded-md bg-white mb-8 space-y-4 shadow-custom">
                 <x-fieldset title="是否启用注册" faq="启用或关闭系统注册功能">
-                    <x-switch name="is_enable_registration" value="1" :checked="(bool) $configs->get('is_enable_registration')" />
+                    <x-switch name="is_enable_registration" aria-label="启用注册" value="1" :checked="(bool) $configs->get('is_enable_registration')" />
                 </x-fieldset>
                 <x-fieldset title="是否启用画廊" faq="启用或关闭画廊功能，画廊只有已登录的用户可见，画廊中的图片均为所有用户公开的图片。">
-                    <x-switch name="is_enable_gallery" value="1" :checked="(bool) $configs->get('is_enable_gallery')" />
+                    <x-switch name="is_enable_gallery" aria-label="启用画廊" value="1" :checked="(bool) $configs->get('is_enable_gallery')" />
                 </x-fieldset>
                 <x-fieldset title="是否启用接口" faq="启用或关闭接口功能，关闭后将无法通过接口上传图片、管理图片等操作。">
-                    <x-switch name="is_enable_api" value="1" :checked="(bool) $configs->get('is_enable_api')" />
+                    <x-switch name="is_enable_api" aria-label="启用接口" value="1" :checked="(bool) $configs->get('is_enable_api')" />
                 </x-fieldset>
                 <x-fieldset title="是否允许游客上传" faq="启用或关闭游客上传功能，游客上传受「系统默认组」控制。">
-                    <x-switch name="is_allow_guest_upload" value="1" :checked="(bool) $configs->get('is_allow_guest_upload')" />
+                    <x-switch name="is_allow_guest_upload" aria-label="允许游客上传" value="1" :checked="(bool) $configs->get('is_allow_guest_upload')" />
                 </x-fieldset>
                 <x-fieldset title="账号验证" faq="是否强制用户验证邮箱，开启后用户必须经过验证邮箱后才能上传图片，请确保邮件配置正常。">
-                    <x-switch name="is_user_need_verify" value="1" :checked="(bool) $configs->get('is_user_need_verify')" />
+                    <x-switch name="is_user_need_verify" aria-label="要求验证邮箱" value="1" :checked="(bool) $configs->get('is_user_need_verify')" />
                 </x-fieldset>
                 <div class="text-right">
                     <x-button type="submit">保存更改</x-button>
@@ -60,8 +60,8 @@
             </div>
         </form>
 
-        <p class="mb-3 font-semibold text-lg text-gray-700">用户</p>
-        <form action="{{ route('admin.settings.save') }}">
+        <h2 class="section-title">用户</h2>
+        <form data-system-settings action="{{ route('admin.settings.save') }}">
             <div class="relative p-4 rounded-md bg-white mb-8 space-y-4 shadow-custom">
                 <div>
                     <label for="user_initial_capacity" class="block text-sm font-medium text-gray-700">用户初始容量(kb)</label>
@@ -74,14 +74,14 @@
             </div>
         </form>
 
-        <p class="mb-3 font-semibold text-lg text-gray-700">邮件配置</p>
+        <h2 class="section-title">邮件配置</h2>
         <div class="relative p-4 rounded-md bg-white mb-8 space-y-4 shadow-custom">
             <x-fieldset title="发信驱动">
                 <x-fieldset-radio id="mail[default]" name="mail[default]" data-select="mailer" value="smtp" checked>SMTP</x-fieldset-radio>
             </x-fieldset>
 
             <div class="mb-4 hidden" data-mailer-driver="smtp">
-                <form action="{{ route('admin.settings.save') }}" class="space-y-4">
+                <form data-system-settings action="{{ route('admin.settings.save') }}" class="space-y-4">
                     <div>
                         <label for="mail[mailers][smtp][host]" class="block text-sm font-medium text-gray-700"><span class="text-red-600">*</span>主机地址</label>
                         <x-input type="text" name="mail[mailers][smtp][host]" id="mail[mailers][smtp][host]" value="{{ $configs['mail']['mailers']['smtp']['host'] ?? '' }}" placeholder="请输入 SMTP 主机地址"/>
@@ -126,7 +126,7 @@
             </div>
         </div>
 
-        <p class="mb-3 font-semibold text-lg text-gray-700">容器更新</p>
+        <h2 class="section-title">容器更新</h2>
         <div class="relative p-4 rounded-md bg-white mb-8 shadow-custom text-gray-600">
             <p>VanillaImage {{ config('app.release') }}</p>
             <p>请备份数据库和媒体，再按项目文档更新容器镜像。</p>
@@ -148,7 +148,7 @@
                 setSelected();
             });
 
-            $('form').submit(function (e) {
+            $('form[data-system-settings]').submit(function (e) {
                 e.preventDefault();
                 axios.put(this.action, $(this).serialize()).then(function (response) {
                     toastr[response.data.status ? 'success' : 'error'](response.data.message)
