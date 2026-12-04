@@ -1,4 +1,4 @@
-name: PR Conventions
+name: Repository Policy
 
 # Run only for PRs to master to avoid duplicate checks on push.
 # Check every edit because a skipped job can mask a previous failure.
@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   pr-conventions:
-    name: pr-conventions
+    name: PR Conventions
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -1,4 +1,4 @@
-name: Checks
+name: CI
 
 on:
   pull_request:
@@ -15,7 +15,7 @@ env:
 
 jobs:
   format:
-    name: Format
+    name: Whitespace Check
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -25,7 +25,7 @@ jobs:
         run: git -c core.whitespace=cr-at-eol show --format= --check HEAD -- Dockerfile compose.yaml docker .github/workflows composer.json
 
   validation:
-    name: Validate
+    name: PHP and Composer Checks
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -40,7 +40,7 @@ jobs:
           '
 
   audit:
-    name: Audit
+    name: Dependency Audit
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -52,7 +52,7 @@ jobs:
           docker run --rm -v "$PWD:/var/www/html:ro" vanillaimage-checks-runtime composer audit --locked
 
   test:
-    name: Test
+    name: PHPUnit Tests
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -64,7 +64,7 @@ jobs:
           docker run --rm vanillaimage-checks-tests
 
   image:
-    name: Image
+    name: Docker Image Checks
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -91,7 +91,7 @@ jobs:
         run: docker rm -fv vanillaimage-checks-web || true
 
   publish:
-    name: Publish
+    name: Publish GHCR Image
     if: github.event_name == 'push' && (github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/v'))
     needs: [format, validation, audit, test, image]
     permissions:
