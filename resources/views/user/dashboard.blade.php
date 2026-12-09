@@ -2,6 +2,10 @@
 
 <x-app-layout>
     <div class="my-6 md:my-9">
+        <div class="mb-4 flex flex-wrap gap-2">
+            <a class="vi-button" href="{{ route('upload') }}">上传</a>
+            <a class="vi-button vi-button-secondary" href="{{ route('images') }}">打开图库</a>
+        </div>
         <section class="vi-card dashboard-overview" aria-label="容量和图片统计">
             <dl class="dashboard-metrics">
                 <div><dt>图片数量</dt><dd>{{ $user->image_num }} <small>张</small></dd></div>

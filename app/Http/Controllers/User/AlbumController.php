@@ -5,6 +5,7 @@ namespace App\Http\Controllers\User;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\AlbumRequest;
 use App\Models\Album;
+use App\Models\Strategy;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -53,17 +54,17 @@ class AlbumController extends Controller
     {
         /** @var User $user */
         $user = Auth::user();
-        /** @var Album|null $album */
-        $album = $user->albums()->find($request->route('id'));
-        if (is_null($album)) {
-            return $this->fail('不存在的相册');
-        }
-        DB::transaction(function () use ($user, $album) {
+        return DB::transaction(function () use ($user, $request) {
+            Strategy::lockStorage();
+            $album = $user->albums()->lockForUpdate()->find($request->route('id'));
+            if (is_null($album)) {
+                return $this->fail('不存在的相册');
+            }
             $album->images()->update(['album_id' => null]);
             $album->delete();
             $user->album_num = $user->albums()->count();
             $user->save();
+            return $this->success('删除成功');
         });
-        return $this->success('删除成功');
     }
 }

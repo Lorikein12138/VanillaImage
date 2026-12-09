@@ -7,7 +7,7 @@
         <x-auth-session-status class="mb-4" :status="session('status')" />
 
         <!-- Validation Errors -->
-        <x-auth-validation-errors class="mb-4" :errors="$errors" />
+        <x-auth-validation-errors class="mb-4" :errors="$errors" :exclude="['email', 'password']" />
 
         <form method="POST" action="{{ route('login') }}">
             @csrf
@@ -16,7 +16,9 @@
             <div>
                 <x-label for="email" :value="__('Email')" />
 
-                <x-input id="email" class="block mt-1 w-full" type="email" name="email" autocomplete="username" :value="old('email')" required autofocus />
+                <x-input id="email" class="block mt-1 w-full" type="email" name="email" autocomplete="username" :value="old('email')" required autofocus
+                         :aria-invalid="$errors->has('email') ? 'true' : null" :aria-describedby="$errors->has('email') ? 'email-error' : null" />
+                <x-field-error name="email" />
             </div>
 
             <!-- Password -->
@@ -26,7 +28,9 @@
                 <x-input id="password" class="block mt-1 w-full"
                                 type="password"
                                 name="password"
-                                required autocomplete="current-password" />
+                                required autocomplete="current-password"
+                                :aria-invalid="$errors->has('password') ? 'true' : null" :aria-describedby="$errors->has('password') ? 'password-error' : null" />
+                <x-field-error name="password" />
             </div>
 
             <!-- Remember Me -->

@@ -77,8 +77,9 @@
                             </x-fieldset>
                         </div>
                     </div>
-                    <div class="px-4 py-3 text-right sm:px-6">
-                        <x-button>保存设置</x-button>
+                    <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-6">
+                        <p id="profile-settings-feedback" class="text-sm" role="status"></p>
+                        <x-button id="profile-settings-submit">保存设置</x-button>
                     </div>
                 </div>
             </div>
@@ -87,10 +88,19 @@
 
     @push('scripts')
         <script>
-            $('#profile-settings-form').submit(function (e) {
-                e.preventDefault();
-                axios.put(this.action, $(this).serialize()).then(response => {
-                    toastr[response.data.status ? 'success' : 'warning'](response.data.message);
+            $('#profile-settings-form').submit(function (event) {
+                event.preventDefault();
+                const submit = $('#profile-settings-submit');
+                const feedback = $('#profile-settings-feedback');
+                if (submit.prop('disabled')) return;
+                submit.prop('disabled', true);
+                feedback.removeClass('text-red-500').text('保存中…');
+                axios.put(this.action, $(this).serialize()).then(({data}) => {
+                    feedback.toggleClass('text-red-500', !data.status).text(data.message);
+                }).catch(error => {
+                    feedback.addClass('text-red-500').text(error.response?.data?.message || '保存失败，请重试。');
+                }).finally(() => {
+                    submit.prop('disabled', false);
                 });
             });
         </script>

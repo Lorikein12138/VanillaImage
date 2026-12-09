@@ -10,7 +10,7 @@
     <title>@yield('title') · {{ \App\Utils::config(\App\Enums\ConfigKey::AppName) }}</title>
     @include('layouts.assets')
 </head>
-<body class="workspace-page">
+<body @class(['workspace-page', 'workspace-page-gallery' => request()->routeIs('images'), 'workspace-page-mobile-nav' => request()->routeIs('dashboard', 'upload', 'images', 'settings')])>
     <div class="workspace-shell" x-data="viSidebar" x-cloak
          x-effect="if ($store.modal.isOpen('notice-modal')) closeDrawer(false)">
         <a class="skip-link" href="#main-content" :inert="drawerOpen">跳至主要内容</a>
@@ -23,6 +23,19 @@
                 @endunless
                 {{ $slot }}
             </main>
+            @if(request()->routeIs('dashboard', 'upload', 'images', 'settings'))
+                <nav class="workspace-mobile-nav" aria-label="底部导航">
+                    <a href="{{ route('upload') }}" @if(request()->routeIs('upload')) aria-current="page" @endif>
+                        <i class="fas fa-cloud-upload-alt" aria-hidden="true"></i><span>上传</span>
+                    </a>
+                    <a href="{{ route('images') }}" @if(request()->routeIs('images')) aria-current="page" @endif>
+                        <i class="fas fa-images" aria-hidden="true"></i><span>图库</span>
+                    </a>
+                    <button type="button" aria-controls="workspace-navigation" :aria-expanded="drawerOpen.toString()" @click="openDrawer($el)">
+                        <i class="fas fa-ellipsis-h" aria-hidden="true"></i><span>更多</span>
+                    </button>
+                </nav>
+            @endif
         </div>
         <div class="workspace-shade" x-show="drawerOpen" x-transition.opacity aria-hidden="true"
              @click="closeDrawer()"></div>

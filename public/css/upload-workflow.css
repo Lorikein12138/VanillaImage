@@ -1,0 +1,69 @@
+[data-upload-workspace] .upload-drop { min-height: 11rem; }
+[data-upload-workspace] .upload-drop .vi-button { margin-top: 0; }
+.upload-feedback { color: var(--ink); overflow-wrap: anywhere; }
+.upload-feedback:not(:empty) { margin-block: .75rem; }
+.upload-link-tabs { display: flex; flex-wrap: wrap; gap: .3rem; padding-bottom: .6rem; border-bottom: 1px solid var(--line); margin-bottom: .85rem; }
+.upload-link-tabs button { min-height: 44px; padding: .4rem .65rem; border-radius: 7px; color: var(--muted); font-size: .875rem; }
+.upload-link-tabs button:hover { background: var(--subtle); }
+.upload-link-tabs button[aria-selected="true"] { background: var(--selected); color: var(--accent-hover); font-weight: 650; }
+.upload-format-copy { margin-bottom: .5rem; }
+
+.upload-workflow-dialog, .upload-preview-dialog {
+    position: fixed;
+    inset: 0;
+    width: min(42rem, calc(100% - 2rem));
+    max-width: none;
+    max-height: calc(100dvh - 2rem);
+    margin: auto;
+    padding: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--edge);
+    border-radius: 16px;
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: var(--shadow);
+}
+.upload-workflow-dialog:not([open]), .upload-preview-dialog:not([open]) { display: none; }
+.upload-workflow-dialog::backdrop, .upload-preview-dialog::backdrop { background: var(--overlay); }
+.upload-dialog-heading {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .65rem;
+    padding: .65rem 1rem;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
+}
+.upload-dialog-heading h2 { min-width: 0; overflow-wrap: anywhere; }
+.upload-workflow-dialog > .upload-panel { border: 0; border-radius: 0; }
+.upload-workflow-dialog > .upload-results { margin-top: 0; border-top: 1px solid var(--line); }
+.upload-preview-dialog .upload-modal-image { margin-block: .75rem; }
+
+@media (min-width: 768px) {
+    .upload-workflow-dialog {
+        inset: var(--upload-panel-top, 0) var(--upload-panel-right, 0) 0 auto;
+        width: min(38rem, 100%);
+        height: auto;
+        max-height: none;
+        margin: 0;
+        border-radius: 12px 0 0 0;
+    }
+}
+
+@media (max-width: 767px) {
+    .upload-workflow-dialog {
+        width: 100%;
+        max-height: calc(100dvh - max(.5rem, env(safe-area-inset-top)));
+        margin: auto auto 0;
+        padding-bottom: max(.35rem, env(safe-area-inset-bottom));
+        border-radius: 16px 16px 0 0;
+    }
+    [data-upload-workspace] .upload-drop { min-height: 7rem; padding: .8rem; }
+    [data-upload-workspace] .upload-row { flex-wrap: wrap; }
+    [data-upload-workspace] .upload-row-info { flex-basis: 35%; }
+    [data-upload-workspace] .upload-actions { flex-wrap: wrap; }
+}

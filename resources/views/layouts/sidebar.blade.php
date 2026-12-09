@@ -19,11 +19,11 @@
                 <p class="nav-group-label">我的</p>
                 <x-nav-link :href="route('upload')" :active="request()->routeIs('upload')">
                     <x-slot name="icon"><i aria-hidden="true" class="fas fa-cloud-upload-alt"></i></x-slot>
-                    <x-slot name="name">上传图片</x-slot>
+                    <x-slot name="name">上传</x-slot>
                 </x-nav-link>
                 <x-nav-link :href="route('images')" :active="request()->routeIs('images')">
                     <x-slot name="icon"><i aria-hidden="true" class="fas fa-images"></i></x-slot>
-                    <x-slot name="name">我的图片</x-slot>
+                    <x-slot name="name">图库</x-slot>
                 </x-nav-link>
                 <x-nav-link :href="route('settings')" :active="request()->routeIs('settings')">
                     <x-slot name="icon"><i aria-hidden="true" class="fas fa-user-cog"></i></x-slot>

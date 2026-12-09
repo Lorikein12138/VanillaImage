@@ -12,6 +12,7 @@ window.viEscapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (charac
             viewport: window.matchMedia('(max-width: 767px)'),
             onViewportChange: null,
             mobile: false,
+            drawerTrigger: null,
             get drawerOpen() {
                 return this.mobile && this.$store.sidebar.open;
             },
@@ -37,8 +38,9 @@ window.viEscapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (charac
             destroy() {
                 this.viewport.removeEventListener('change', this.onViewportChange);
             },
-            openDrawer() {
+            openDrawer(trigger = this.$refs.sidebarToggle) {
                 if (!this.mobile) return;
+                this.drawerTrigger = trigger;
                 this.$store.sidebar.open = true;
                 this.$nextTick(() => requestAnimationFrame(() => {
                     if (this.drawerOpen) this.$refs.sidebarClose.focus();
@@ -47,7 +49,7 @@ window.viEscapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (charac
             closeDrawer(restoreFocus = true) {
                 if (!this.drawerOpen) return;
                 this.$store.sidebar.open = false;
-                if (restoreFocus) this.$nextTick(() => this.$refs.sidebarToggle.focus());
+                if (restoreFocus) this.$nextTick(() => (this.drawerTrigger ?? this.$refs.sidebarToggle).focus());
             },
             handleDrawerKey(event) {
                 if (!this.drawerOpen || event.defaultPrevented) return;

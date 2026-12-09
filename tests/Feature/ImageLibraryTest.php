@@ -2,13 +2,19 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ConfigKey;
 use App\Enums\GroupConfigKey;
+use App\Enums\ImagePermission;
+use App\Enums\UserConfigKey;
+use App\Models\Config;
 use App\Models\Image;
 use App\Models\Strategy;
 use App\Models\User;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Imagick;
 use RuntimeException;
@@ -151,10 +157,190 @@ class ImageLibraryTest extends TestCase
         $this->assertSame([], $this->uploads->allFiles());
     }
 
-    private function upload(string $bytes): Image
+    public function test_web_upload_uses_the_explicit_album_and_reuses_existing_bytes(): void
     {
-        $response = $this->post('/upload', ['file' => UploadedFile::fake()->createWithContent('sample.png', $bytes)])
-            ->assertOk();
+        $user = Auth::user();
+        $default = $user->albums()->create(['name' => 'Default']);
+        $target = $user->albums()->create(['name' => 'Selected']);
+        $user->configs = $user->configs->put(UserConfigKey::DefaultAlbum, $default->id);
+        $user->save();
+        $bytes = $this->png('red');
+
+        $first = $this->upload($bytes);
+        $selected = $this->upload($bytes, ['album_id' => (string) $target->id]);
+        $unclassified = $this->upload($bytes, ['album_id' => '0']);
+
+        $this->assertSame($default->id, $first->album_id);
+        $this->assertSame($target->id, $selected->album_id);
+        $this->assertNull($unclassified->album_id);
+        $this->assertSame($first->pathname, $selected->pathname);
+        $this->assertSame($first->pathname, $unclassified->pathname);
+        $this->assertSame([$first->pathname], $this->uploads->allFiles());
+        $this->assertSame(1, $default->fresh()->image_num);
+        $this->assertSame(1, $target->fresh()->image_num);
+        $this->assertSame(3, $user->fresh()->image_num);
+    }
+
+    public function test_web_upload_rejects_invalid_album_ids(): void
+    {
+        $bytes = $this->png('red');
+        foreach ([null, '', '-1', '1.0', '1e0', '1x', '999999999999999999999', ['1']] as $albumId) {
+            $this->post('/upload', [
+                'file' => UploadedFile::fake()->createWithContent('sample.png', $bytes),
+                'album_id' => $albumId,
+            ])->assertOk()->assertJsonPath('status', false);
+        }
+
+        $this->assertDatabaseCount('images', 0);
+        $this->assertSame([], $this->uploads->allFiles());
+    }
+
+    public function test_web_upload_rejects_others_albums_and_deleted_albums(): void
+    {
+        $user = Auth::user();
+        $deleted = $user->albums()->create(['name' => 'Deleted']);
+        $otherUser = User::factory()->create();
+        $unowned = $otherUser->albums()->create(['name' => 'Unowned']);
+        $deleted->delete();
+        $bytes = $this->png('red');
+
+        foreach ([$unowned->id, $deleted->id] as $albumId) {
+            $this->post('/upload', [
+                'file' => UploadedFile::fake()->createWithContent('sample.png', $bytes),
+                'album_id' => (string) $albumId,
+            ])->assertOk()->assertJsonPath('status', false)->assertJsonPath('message', '不存在的相册');
+        }
+
+        $this->assertDatabaseCount('images', 0);
+        $this->assertSame(0, $unowned->fresh()->image_num);
+        $this->assertSame([], $this->uploads->allFiles());
+    }
+
+    public function test_guest_web_upload_cannot_request_an_album(): void
+    {
+        $target = Auth::user()->albums()->create(['name' => 'Selected']);
+        Auth::guard('web')->logout();
+        $bytes = $this->png('red');
+
+        foreach (['0', (string) $target->id] as $albumId) {
+            $this->post('/upload', [
+                'file' => UploadedFile::fake()->createWithContent('sample.png', $bytes),
+                'album_id' => $albumId,
+            ])->assertOk()->assertJsonPath('status', false)->assertJsonPath('message', '请先登录后指定相册');
+        }
+
+        $this->assertDatabaseCount('images', 0);
+        $this->assertSame([], $this->uploads->allFiles());
+    }
+
+    public function test_removing_an_album_keeps_its_images_and_rejects_the_removed_upload_destination(): void
+    {
+        $user = Auth::user();
+        $album = $user->albums()->create(['name' => 'Selected']);
+        $bytes = $this->png('red');
+        $image = $this->upload($bytes, ['album_id' => (string) $album->id]);
+
+        $this->deleteJson(route('user.album.delete', $album->id))
+            ->assertOk()->assertJsonPath('status', true);
+        $this->assertSame($bytes, $this->uploads->get($image->pathname));
+        $this->assertNull($image->fresh()->album_id);
+        $this->assertSame(0, $user->fresh()->album_num);
+
+        $this->post('/upload', [
+            'file' => UploadedFile::fake()->createWithContent('sample.png', $bytes),
+            'album_id' => (string) $album->id,
+        ])->assertOk()->assertJsonPath('status', false)->assertJsonPath('message', '不存在的相册');
+        $this->assertDatabaseCount('images', 1);
+    }
+
+    public function test_api_upload_keeps_its_default_album_behavior_when_an_album_id_is_sent(): void
+    {
+        $user = Auth::user();
+        $default = $user->albums()->create(['name' => 'Default']);
+        $user->configs = $user->configs->put(UserConfigKey::DefaultAlbum, $default->id);
+        $user->save();
+        Config::query()->where('name', ConfigKey::IsEnableApi)->update(['value' => '1']);
+        Cache::forget('configs');
+
+        $response = $this->post('/api/v1/upload', [
+            'file' => UploadedFile::fake()->createWithContent('sample.png', $this->png('red')),
+            'album_id' => '0',
+        ])->assertOk()->assertJsonPath('status', true);
+
+        $this->assertDatabaseHas('images', ['key' => $response->json('data.key'), 'album_id' => $default->id]);
+        $this->assertSame(1, $default->fresh()->image_num);
+    }
+
+    public function test_failed_targeted_upload_rolls_back_the_image_and_its_counters(): void
+    {
+        $user = Auth::user();
+        $target = $user->albums()->create(['name' => 'Selected']);
+        $this->uploads->put('library', 'file blocking the directory');
+
+        $this->post('/upload', [
+            'file' => UploadedFile::fake()->createWithContent('sample.png', $this->png('red')),
+            'album_id' => (string) $target->id,
+        ])->assertOk()->assertJsonPath('status', false);
+
+        $this->assertDatabaseCount('images', 0);
+        $this->assertSame(0, $target->fresh()->image_num);
+        $this->assertSame(0, $user->fresh()->image_num);
+        $this->assertSame('file blocking the directory', $this->uploads->get('library'));
+    }
+
+    public function test_library_keyword_matches_original_or_renamed_files_within_all_filters(): void
+    {
+        $user = Auth::user();
+        $album = $user->albums()->create(['name' => 'Selected']);
+        $bytes = $this->png('red');
+
+        $originalMatch = $this->upload($bytes);
+        $originalMatch->album_id = $album->id;
+        $originalMatch->fill(['origin_name' => 'cover-original.png', 'permission' => ImagePermission::Public])->save();
+
+        $renamedMatch = $this->upload($bytes);
+        $renamedMatch->album_id = $album->id;
+        $renamedMatch->fill(['alias_name' => 'cover-renamed-0.png', 'permission' => ImagePermission::Public])->save();
+
+        $wrongAlbum = $this->upload($bytes);
+        $wrongAlbum->fill(['origin_name' => 'cover-unclassified.png', 'permission' => ImagePermission::Public])->save();
+
+        $privateMatch = $this->upload($bytes);
+        $privateMatch->album_id = $album->id;
+        $privateMatch->fill(['alias_name' => 'cover-private.png', 'permission' => ImagePermission::Private])->save();
+
+        $otherUser = User::factory()->create();
+        $this->actingAs($otherUser->refresh());
+        $otherUsersMatch = $this->upload($bytes);
+        $otherUsersMatch->fill(['alias_name' => 'cover-other-user.png', 'permission' => ImagePermission::Public])->save();
+        $this->actingAs($user);
+
+        $response = $this->getJson(route('user.images', [
+            'album_id' => $album->id,
+            'permission' => 'public',
+            'keyword' => 'cover',
+        ]))->assertOk()->assertJsonPath('status', true);
+
+        $this->assertEqualsCanonicalizing(
+            [$originalMatch->id, $renamedMatch->id],
+            array_column($response->json('data.images.data'), 'id'),
+        );
+
+        $this->getJson(route('user.images', ['permission' => 'public', 'keyword' => 'cover']))
+            ->assertOk()->assertJsonPath('status', true)->assertJsonCount(1, 'data.images.data')
+            ->assertJsonPath('data.images.data.0.id', $wrongAlbum->id);
+
+        $this->getJson(route('user.images', ['album_id' => $album->id, 'permission' => 'public', 'keyword' => '0']))
+            ->assertOk()->assertJsonPath('status', true)->assertJsonCount(1, 'data.images.data')
+            ->assertJsonPath('data.images.data.0.id', $renamedMatch->id);
+    }
+
+    private function upload(string $bytes, array $parameters = []): Image
+    {
+        $response = $this->post('/upload', [
+            'file' => UploadedFile::fake()->createWithContent('sample.png', $bytes),
+            ...$parameters,
+        ])->assertOk();
         $this->assertTrue($response->json('status'), $response->json('message'));
 
         return Image::query()->findOrFail($response->json('data.id'));
