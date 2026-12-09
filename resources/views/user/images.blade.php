@@ -18,21 +18,26 @@
                 <button type="button" class="header-button" id="album-toggle" aria-label="选择相册，当前未分类" aria-controls="drawer" aria-expanded="false"><i class="fas fa-folder-open" aria-hidden="true"></i> <span id="current-album">未分类</span> <i class="fas fa-angle-down" aria-hidden="true"></i></button>
                 <form id="images-search" role="search"><input type="search" id="search" aria-label="搜索图库" placeholder="搜索图片"></form>
                 <div class="image-desktop-filters">
-                    <x-dropdown>
-                        <x-slot name="trigger">
-                            <button id="order" type="button" class="header-button" aria-labelledby="image-order-label image-order-value">
-                                <span id="image-order-label" class="sr-only">图片排序</span>
-                                <span id="image-order-value">最新</span>
-                                <i class="fas fa-angle-down" aria-hidden="true"></i>
-                            </button>
-                        </x-slot>
-                        <x-slot name="content">
-                            <x-dropdown-link href="javascript:void(0)" @click="setOrderBy('newest')">最新</x-dropdown-link>
-                            <x-dropdown-link href="javascript:void(0)" @click="setOrderBy('earliest')">最早</x-dropdown-link>
-                            <x-dropdown-link href="javascript:void(0)" @click="setOrderBy('utmost')">最大</x-dropdown-link>
-                            <x-dropdown-link href="javascript:void(0)" @click="setOrderBy('least')">最小</x-dropdown-link>
-                        </x-slot>
-                    </x-dropdown>
+                    <div class="image-order-control">
+                        <x-dropdown>
+                            <x-slot name="trigger">
+                                <button id="order" type="button" class="header-button" aria-labelledby="image-order-label image-order-value">
+                                    <span id="image-order-label" class="sr-only">图片排序</span>
+                                    <span id="image-order-value">最新</span>
+                                    <i class="fas fa-angle-down" aria-hidden="true"></i>
+                                </button>
+                            </x-slot>
+                            <x-slot name="content">
+                                @foreach(['newest' => '最新', 'earliest' => '最早', 'utmost' => '最大', 'least' => '最小'] as $sort => $label)
+                                    <button type="button" class="vi-dropdown-link image-order-option" data-image-order="{{ $sort }}"
+                                            aria-pressed="{{ $sort === 'newest' ? 'true' : 'false' }}" @click="setOrderBy('{{ $sort }}')">
+                                        <span>{{ $label }}</span>
+                                        <i class="fas fa-check" aria-hidden="true"></i>
+                                    </button>
+                                @endforeach
+                            </x-slot>
+                        </x-dropdown>
+                    </div>
                     <x-dropdown>
                         <x-slot name="trigger">
                             <button id="permission" type="button" class="header-button" aria-labelledby="image-permission-label image-permission-value">
@@ -614,6 +619,9 @@
             function applyFilters(changes) {
                 resetImages(changes);
                 $('#image-order-value').text(orderLabels[filters.order]);
+                $('.image-order-option').each(function () {
+                    this.setAttribute('aria-pressed', String(this.dataset.imageOrder === filters.order));
+                });
                 $('#image-permission-value').text(permissionLabels[filters.permission]);
                 $('#image-filter-toggle').toggleClass('header-button-accent', hasFilters() || filters.order !== 'newest');
             }
