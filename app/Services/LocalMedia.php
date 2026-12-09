@@ -3,12 +3,10 @@
 namespace App\Services;
 
 use App\Enums\GroupConfigKey;
-use App\Enums\ConfigKey;
 use App\Enums\StrategyKey;
 use App\Models\Image;
 use App\Models\Strategy;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -55,12 +53,6 @@ class LocalMedia
         $prefix = trim(rawurldecode($url['path']), '/');
 
         return $prefix === '' ? null : [strtolower($url['host']), $prefix];
-    }
-
-    public static function lockStrategies(): void
-    {
-        // The existing configuration row serializes writers on MySQL and starts the SQLite write transaction.
-        DB::table('configs')->where('name', ConfigKey::AppName)->update(['name' => ConfigKey::AppName]);
     }
 
     public static function validateStrategy(Strategy $strategy): void

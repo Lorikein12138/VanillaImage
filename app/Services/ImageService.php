@@ -32,6 +32,7 @@ use App\Models\Strategy;
 use App\Models\User;
 use App\Utils;
 use Aws\S3\S3Client;
+use Closure;
 use Illuminate\Support\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -65,6 +66,7 @@ use TencentCloud\Ims\V20201229\Models\ImageModerationRequest;
 use WispX\Flysystem\Upyun\UpyunAdapter;
 use Zing\Flysystem\Oss\OssAdapter;
 use OSS\OssClient;
+use Throwable;
 
 class ImageService
 {
@@ -202,14 +204,14 @@ class ImageService
         $filename = $this->replacePathname(
             $configs->get(GroupConfigKey::PathNamingRule).'/'.$configs->get(GroupConfigKey::FileNamingRule), $file,
         );
-        $pathname = $filename.".{$extension}";
+        $pathname = ltrim($filename.".{$extension}", '/');
 
         [$width, $height] = @getimagesize($file->getRealPath()) ?: [400, 400];
 
         $image->fill([
             'md5' => md5_file($file->getRealPath()),
             'sha1' => sha1_file($file->getRealPath()),
-            'path' => $configs->get(GroupConfigKey::PathNamingRule) ? dirname($pathname) : '',
+            'path' => str_contains($pathname, '/') ? dirname($pathname) : '',
             'name' => basename($pathname),
             'origin_name' => $file->getClientOriginalName(),
             'size' => $file->getSize() / 1024,
@@ -220,26 +222,6 @@ class ImageService
             'is_unhealthy' => false,
             'uploaded_ip' => $request->ip(),
         ]);
-
-        $filesystem = new Filesystem($this->getAdapter($strategy));
-
-        // 检测该策略是否存在该图片，有则只创建记录不保存文件
-        /** @var Image $existing */
-        $existing = Image::query()->when($image->strategy_id, function (Builder $builder, $id) {
-            $builder->where('strategy_id', $id);
-        })->where('md5', $image->md5)->where('sha1', $image->sha1)->first();
-        if (is_null($existing)) {
-            $handle = fopen($file, 'r');
-            try {
-                $filesystem->writeStream($pathname, $handle);
-            } catch (FilesystemException $e) {
-                Utils::e($e, '保存图片时出现异常');
-                throw new UploadException(config('app.debug', false) ? $e->getMessage() : '图片上传失败');
-            }
-            if (is_resource($handle)) @fclose($handle);
-        } else {
-            $image->fill($existing->only('path', 'name'));
-        }
 
         // 增加当前用户的图片数量和相册图片数量
         $updateNum = function ($method) use ($user, $image) {
@@ -253,17 +235,7 @@ class ImageService
             });
         };
 
-        try {
-            // 图片记录保存失败，删除物理文件
-            if (! $image->save()) {
-                if (is_null($existing)) $filesystem->delete($image->pathname);
-                throw new \Exception('图片记录保存失败');
-            }
-            $updateNum('increment');
-        } catch (\Throwable $e) {
-            Utils::e($e, '保存图片记录时出现异常');
-            throw new UploadException('图片记录保存失败');
-        }
+        $this->persistUpload($image, $file, $updateNum);
 
         // 图片检测，跳过 tif、ico 以及 psd 格式
         if ($configs->get(GroupConfigKey::IsEnableScan) && ! in_array($extension, ['psd', 'ico', 'tif'])) {
@@ -290,6 +262,86 @@ class ImageService
         $this->makeThumbnail($image, $file);
 
         return $image;
+    }
+
+    private function persistUpload(Image $image, UploadedFile $file, Closure $updateNum): void
+    {
+        try {
+            DB::transaction(function () use ($image, $file, $updateNum) {
+                Strategy::lockStorage();
+                $strategy = Strategy::query()->findOrFail($image->strategy_id);
+
+                $images = Image::query()->where('strategy_id', $strategy->id);
+                $existing = (clone $images)->where('md5', $image->md5)->where('sha1', $image->sha1)->latest('id')->first();
+                if ($existing && $this->imagesInDirectory($images, $existing->path)->where('name', $existing->name)
+                    ->where(fn (Builder $query) => $query->where('md5', '<>', $image->md5)->orWhere('sha1', '<>', $image->sha1))
+                    ->exists()) {
+                    // Older uploads could have written different bytes to the same path.
+                    $existing = null;
+                }
+                $filesystem = null;
+                $newPath = null;
+
+                try {
+                    if ($existing) {
+                        $image->fill($existing->only('path', 'name'));
+                    } else {
+                        $filesystem = new Filesystem($this->getAdapter($strategy));
+                        $paths = $this->imagesInDirectory($images, $image->path);
+                        $stem = Str::beforeLast($image->name, '.');
+                        while ((clone $paths)->where('name', $image->name)->exists() || $filesystem->fileExists($image->pathname)) {
+                            $suffix = '-'.Str::random(10).'.'.$image->extension;
+                            $image->name = mb_strcut($stem, 0, 255 - strlen($suffix), 'UTF-8').$suffix;
+                        }
+
+                        $handle = fopen($file->getRealPath(), 'rb');
+                        if ($handle === false) {
+                            throw new UploadException('图片上传失败');
+                        }
+                        $newPath = $image->pathname;
+                        try {
+                            $filesystem->writeStream($newPath, $handle);
+                        } finally {
+                            if (is_resource($handle)) {
+                                fclose($handle);
+                            }
+                        }
+                    }
+
+                    if (! $image->save()) {
+                        throw new UploadException('图片记录保存失败');
+                    }
+                    $updateNum('increment');
+                } catch (Throwable $error) {
+                    if ($newPath !== null && DB::connection()->getPdo()->inTransaction()) {
+                        try {
+                            $filesystem->delete($newPath);
+                        } catch (Throwable $cleanupError) {
+                            Utils::e($cleanupError, '清理未完成的图片上传时出现异常');
+                        }
+                    }
+                    throw $error;
+                }
+            });
+        } catch (FilesystemException $e) {
+            Utils::e($e, '保存图片时出现异常');
+            throw new UploadException(config('app.debug', false) ? $e->getMessage() : '图片上传失败');
+        } catch (UploadException $e) {
+            throw $e;
+        } catch (Throwable $e) {
+            Utils::e($e, '保存图片记录时出现异常');
+            throw new UploadException('图片记录保存失败');
+        }
+    }
+
+    private function imagesInDirectory(Builder $images, ?string $path): Builder
+    {
+        return (clone $images)->where(function (Builder $query) use ($path) {
+            $query->where('path', $path ?? '');
+            if ($path === null || $path === '') {
+                $query->orWhereNull('path');
+            }
+        });
     }
 
     public function getAdapter(Strategy $strategy): FilesystemAdapter

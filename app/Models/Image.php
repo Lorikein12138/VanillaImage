@@ -160,7 +160,7 @@ class Image extends Model
 
     public function filename(): Attribute
     {
-        return new Attribute(fn() => $this->alias_name ?: $this->origin_name);
+        return new Attribute(fn() => in_array($this->alias_name, ['', null], true) ? $this->origin_name : $this->alias_name);
     }
 
     public function pathname(): Attribute
