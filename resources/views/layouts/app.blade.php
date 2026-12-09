@@ -19,7 +19,7 @@
             @include('layouts.header')
             <main class="workspace-main {{ request()->routeIs('images') ? 'workspace-main-gallery' : '' }}" id="main-content" tabindex="-1">
                 @unless(request()->routeIs('upload'))
-                    <div class="workspace-heading"><h1>@yield('title')</h1></div>
+                    <div class="workspace-heading {{ request()->routeIs('images') ? 'sr-only' : '' }}"><h1>@yield('title')</h1></div>
                 @endunless
                 {{ $slot }}
             </main>

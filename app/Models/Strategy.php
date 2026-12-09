@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ConfigKey;
 use App\Enums\StrategyKey;
 use App\Services\LocalMedia;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -11,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * @property int $id
@@ -97,6 +99,12 @@ class Strategy extends Model
     {
         $path = (parse_url($url)['path'] ?? '');
         return current(array_filter(explode('/', $path)));
+    }
+
+    public static function lockStorage(): void
+    {
+        // Multiple strategies can share storage. This row serializes MySQL writers and starts SQLite writes.
+        DB::table('configs')->where('name', ConfigKey::AppName)->update(['name' => ConfigKey::AppName]);
     }
 
     public function intro(): Attribute

@@ -79,9 +79,12 @@ class ImageController extends Controller
         /** @var User $user */
         $user = Auth::user();
         /** @var Image $image */
-        if ($image = $user->images()->find($request->input('id'))) {
-            $image->alias_name = $request->input('name');
-            $image->save();
+        if (! $image = $user->images()->find($request->input('id'))) {
+            return $this->fail('未找到该图片');
+        }
+        $image->alias_name = $request->validated('name');
+        if (! $image->save()) {
+            return $this->fail('重命名失败');
         }
 
         return $this->success('重命名成功', $image->only('id', 'filename'));

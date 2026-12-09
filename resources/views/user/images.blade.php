@@ -7,96 +7,98 @@
 @endpush
 
 <x-app-layout>
-    <div class="image-toolbar" aria-label="图片工具栏">
-        <div class="space-x-2 flex justify-between items-center">
-            <button type="button" class="header-button" id="album-toggle" aria-controls="drawer" aria-expanded="false" onclick="getAlbums()"><i class="fas fa-folder-open" aria-hidden="true"></i> <span id="current-album">全部相册</span></button>
-            <div class="image-actions-desktop">
-                <a data-operate="movements" class="hidden text-sm py-2 px-3 hover:bg-gray-100 rounded text-gray-800" href="javascript:void(0)">移动到相册</a>
-                <a data-operate="remove" class="hidden text-sm py-2 px-3 hover:bg-gray-100 rounded text-gray-800" href="javascript:void(0)">移出当前相册</a>
-                <a data-operate="permission" class="hidden text-sm py-2 px-3 hover:bg-gray-100 rounded text-gray-800" href="javascript:void(0)">设置权限</a>
-                <a data-operate="detail" class="hidden text-sm py-2 px-3 hover:bg-gray-100 rounded text-gray-800" href="javascript:void(0)">详细信息</a>
-                <a data-operate="rename" class="hidden text-sm py-2 px-3 hover:bg-gray-100 rounded text-gray-800" href="javascript:void(0)">重命名</a>
-                <a data-operate="delete" class="hidden text-sm py-2 px-3 hover:bg-gray-100 rounded text-gray-800" href="javascript:void(0)">删除</a>
+    <div class="image-workbench">
+        <div class="image-toolbar" aria-label="图片工具栏">
+            <div class="space-x-2 flex justify-between items-center">
+                <button type="button" class="header-button" id="album-toggle" aria-controls="drawer" aria-expanded="false" onclick="getAlbums({trigger: this})"><i class="fas fa-folder-open" aria-hidden="true"></i> <span id="current-album">全部相册</span></button>
+                <div class="image-actions-desktop">
+                    <a data-operate="movements" class="hidden text-sm py-2 px-3 hover:bg-gray-100 rounded text-gray-800" href="javascript:void(0)">移动到相册</a>
+                    <a data-operate="remove" class="hidden text-sm py-2 px-3 hover:bg-gray-100 rounded text-gray-800" href="javascript:void(0)">移出当前相册</a>
+                    <a data-operate="permission" class="hidden text-sm py-2 px-3 hover:bg-gray-100 rounded text-gray-800" href="javascript:void(0)">设置权限</a>
+                    <a data-operate="detail" class="hidden text-sm py-2 px-3 hover:bg-gray-100 rounded text-gray-800" href="javascript:void(0)">详细信息</a>
+                    <a data-operate="rename" class="hidden text-sm py-2 px-3 hover:bg-gray-100 rounded text-gray-800" href="javascript:void(0)">重命名</a>
+                    <a data-operate="delete" class="hidden text-sm py-2 px-3 hover:bg-gray-100 rounded text-gray-800" href="javascript:void(0)">删除</a>
+                </div>
+                <div>
+                    <x-dropdown direction="right">
+                        <x-slot name="trigger">
+                            <button type="button" class="icon-button" aria-label="图片操作"><i class="fas fa-ellipsis-h" aria-hidden="true"></i></button>
+                        </x-slot>
+
+                        <x-slot name="content">
+                            <x-dropdown-link data-operate="preview" class="hidden" href="javascript:void(0)">预览原图</x-dropdown-link>
+                            <x-dropdown-link data-operate="copy" class="hidden" href="javascript:void(0)">复制图片</x-dropdown-link>
+                            <x-dropdown-link data-operate="copies" class="hidden" href="javascript:void(0)">复制链接</x-dropdown-link>
+                            <x-dropdown-link data-operate="open" class="hidden" href="javascript:void(0)">新窗口打开</x-dropdown-link>
+                            <x-dropdown-link data-operate="refresh" href="javascript:void(0)" @click="open = false">刷新</x-dropdown-link>
+                            <x-dropdown-link data-operate="movements" class="hidden" href="javascript:void(0)" @click="open = false">移动到相册</x-dropdown-link>
+                            <x-dropdown-link data-operate="remove" class="hidden" href="javascript:void(0)" @click="open = false">移出当前相册</x-dropdown-link>
+                            <x-dropdown-link data-operate="permission" class="hidden" href="javascript:void(0)" @click="open = false">设置权限</x-dropdown-link>
+                            <x-dropdown-link data-operate="detail" class="hidden" href="javascript:void(0)" @click="open = false">详细信息</x-dropdown-link>
+                            <x-dropdown-link data-operate="rename" class="hidden" href="javascript:void(0)" @click="open = false">重命名</x-dropdown-link>
+                            <x-dropdown-link data-operate="delete" class="hidden" href="javascript:void(0)" @click="open = false">删除</x-dropdown-link>
+                        </x-slot>
+                    </x-dropdown>
+                </div>
             </div>
-            <div>
-                <x-dropdown direction="right">
+            <div class="flex space-x-2 items-center">
+                <form id="images-search" role="search"><input type="search" id="search" aria-label="搜索我的图片" placeholder="搜索图片"></form>
+                <x-dropdown direction="left">
                     <x-slot name="trigger">
-                        <button type="button" class="icon-button" aria-label="图片操作"><i class="fas fa-ellipsis-h" aria-hidden="true"></i></button>
+                        <button id="order" type="button" class="header-button" aria-labelledby="image-order-label image-order-value">
+                            <span id="image-order-label" class="sr-only">图片排序</span>
+                            <span id="image-order-value">最新</span>
+                            <i class="fas fa-sort-alpha-up text-blue-500"></i>
+                        </button>
                     </x-slot>
 
                     <x-slot name="content">
-                        <x-dropdown-link data-operate="preview" class="hidden" href="javascript:void(0)">预览原图</x-dropdown-link>
-                        <x-dropdown-link data-operate="copy" class="hidden" href="javascript:void(0)">复制图片</x-dropdown-link>
-                        <x-dropdown-link data-operate="copies" class="hidden" href="javascript:void(0)">复制链接</x-dropdown-link>
-                        <x-dropdown-link data-operate="open" class="hidden" href="javascript:void(0)">新窗口打开</x-dropdown-link>
-                        <x-dropdown-link data-operate="refresh" href="javascript:void(0)" @click="open = false">刷新</x-dropdown-link>
-                        <x-dropdown-link data-operate="movements" class="hidden" href="javascript:void(0)" @click="open = false">移动到相册</x-dropdown-link>
-                        <x-dropdown-link data-operate="remove" class="hidden" href="javascript:void(0)" @click="open = false">移出当前相册</x-dropdown-link>
-                        <x-dropdown-link data-operate="permission" class="hidden" href="javascript:void(0)" @click="open = false">设置权限</x-dropdown-link>
-                        <x-dropdown-link data-operate="detail" class="hidden" href="javascript:void(0)" @click="open = false">详细信息</x-dropdown-link>
-                        <x-dropdown-link data-operate="rename" class="hidden" href="javascript:void(0)" @click="open = false">重命名</x-dropdown-link>
-                        <x-dropdown-link data-operate="delete" class="hidden" href="javascript:void(0)" @click="open = false">删除</x-dropdown-link>
+                        <x-dropdown-link href="javascript:void(0)" @click="setOrderBy('newest'); open = false">最新
+                        </x-dropdown-link>
+                        <x-dropdown-link href="javascript:void(0)" @click="setOrderBy('earliest'); open = false">最早
+                        </x-dropdown-link>
+                        <x-dropdown-link href="javascript:void(0)" @click="setOrderBy('utmost'); open = false">最大
+                        </x-dropdown-link>
+                        <x-dropdown-link href="javascript:void(0)" @click="setOrderBy('least'); open = false">最小
+                        </x-dropdown-link>
+                    </x-slot>
+                </x-dropdown>
+                <x-dropdown direction="left">
+                    <x-slot name="trigger">
+                        <button id="permission" type="button" class="header-button" aria-labelledby="image-permission-label image-permission-value">
+                            <span id="image-permission-label" class="sr-only">筛选图片权限</span>
+                            <span id="image-permission-value">全部</span>
+                            <i class="fas fa-eye text-blue-500"></i>
+                        </button>
+                    </x-slot>
+
+                    <x-slot name="content">
+                        <x-dropdown-link href="javascript:void(0)" @click="open = false; setPermission('all')">全部
+                        </x-dropdown-link>
+                        <x-dropdown-link href="javascript:void(0)" @click="open = false; setPermission('public')">公开
+                        </x-dropdown-link>
+                        <x-dropdown-link href="javascript:void(0)" @click="open = false; setPermission('private')">私有
+                        </x-dropdown-link>
                     </x-slot>
                 </x-dropdown>
             </div>
         </div>
-        <div class="flex space-x-2 items-center">
-            <form id="images-search" role="search"><input type="search" id="search" aria-label="搜索我的图片" placeholder="搜索图片，回车确认"></form>
-            <x-dropdown direction="left">
-                <x-slot name="trigger">
-                    <button id="order" type="button" class="header-button" aria-labelledby="image-order-label image-order-value">
-                        <span id="image-order-label" class="sr-only">图片排序</span>
-                        <span id="image-order-value">最新</span>
-                        <i class="fas fa-sort-alpha-up text-blue-500"></i>
-                    </button>
-                </x-slot>
-
-                <x-slot name="content">
-                    <x-dropdown-link href="javascript:void(0)" @click="setOrderBy('newest'); open = false">最新
-                    </x-dropdown-link>
-                    <x-dropdown-link href="javascript:void(0)" @click="setOrderBy('earliest'); open = false">最早
-                    </x-dropdown-link>
-                    <x-dropdown-link href="javascript:void(0)" @click="setOrderBy('utmost'); open = false">最大
-                    </x-dropdown-link>
-                    <x-dropdown-link href="javascript:void(0)" @click="setOrderBy('least'); open = false">最小
-                    </x-dropdown-link>
-                </x-slot>
-            </x-dropdown>
-            <x-dropdown direction="left">
-                <x-slot name="trigger">
-                    <button id="permission" type="button" class="header-button" aria-labelledby="image-permission-label image-permission-value">
-                        <span id="image-permission-label" class="sr-only">筛选图片权限</span>
-                        <span id="image-permission-value">全部</span>
-                        <i class="fas fa-eye text-blue-500"></i>
-                    </button>
-                </x-slot>
-
-                <x-slot name="content">
-                    <x-dropdown-link href="javascript:void(0)" @click="open = false; setPermission('all')">全部
-                    </x-dropdown-link>
-                    <x-dropdown-link href="javascript:void(0)" @click="open = false; setPermission('public')">公开
-                    </x-dropdown-link>
-                    <x-dropdown-link href="javascript:void(0)" @click="open = false; setPermission('private')">私有
-                    </x-dropdown-link>
-                </x-slot>
-            </x-dropdown>
-        </div>
-    </div>
-    <div class="image-workbench">
-        <!-- content -->
-        <div id="images-scroll" class="absolute inset-0 overflow-y-scroll dragselect select-none">
-            <div id="images-grid" class="dragselect"></div>
-            <div id="image-empty" class="vi-empty" role="status" hidden><span class="vi-empty-icon" aria-hidden="true"><i class="fas fa-inbox"></i></span><p></p></div>
-        </div>
-        <!-- right drawer -->
-        <div id="drawer-mask" class="absolute hidden inset-0 bg-gray-500 bg-opacity-50 z-[2]" onclick="drawer.close()"></div>
-        <aside id="drawer" class="image-drawer" aria-labelledby="drawer-title" inert>
-            <div class="flex justify-between items-center text-md px-3 py-1 border-b">
-                <h2 id="drawer-title"></h2><button type="button" class="icon-button" id="album-create-toggle" aria-label="新建相册" aria-expanded="false" hidden><i class="fas fa-plus" aria-hidden="true"></i></button>
-                <button type="button" class="icon-button" id="drawer-close" aria-label="关闭侧栏" onclick="drawer.close()"><i class="fas fa-times" aria-hidden="true"></i></button>
+        <div class="image-gallery">
+            <div id="images-scroll" class="absolute inset-0 overflow-y-auto select-none">
+                <div id="images-grid"></div>
+                <div id="image-empty" class="vi-empty" role="status" hidden><span class="vi-empty-icon" aria-hidden="true"><i class="fas fa-inbox"></i></span><p></p></div>
             </div>
-            <div id="drawer-content" class="overflow-y-auto"></div>
-        </aside>
+        </div>
+        <div class="image-overlays">
+            <div id="drawer-mask" class="absolute hidden inset-0" onclick="drawer.close()"></div>
+            <aside id="drawer" class="image-drawer" aria-labelledby="drawer-title" inert>
+                <div class="flex justify-between items-center text-md px-3 py-1 border-b">
+                    <h2 id="drawer-title"></h2><button type="button" class="icon-button" id="album-create-toggle" aria-label="新建相册" aria-expanded="false" hidden><i class="fas fa-plus" aria-hidden="true"></i></button>
+                    <button type="button" class="icon-button" id="drawer-close" aria-label="关闭侧栏" onclick="drawer.close()"><i class="fas fa-times" aria-hidden="true"></i></button>
+                </div>
+                <div id="drawer-content" class="overflow-y-auto"></div>
+            </aside>
+        </div>
     </div>
 
     <template id="images-item-tpl">
@@ -106,7 +108,7 @@
                 <span class="filename"></span>
                 <span class="date"></span>
             </button>
-            <img alt="">
+            <img alt="" draggable="false">
         </div>
     </template>
 
@@ -223,6 +225,8 @@
 
             const $headerTitle = $(HEADER_TITLE);
             const $photos = $(IMAGES_GRID);
+            const $scroll = $(IMAGES_SCROLL);
+            const $toolbar = $('.image-toolbar');
             const $drawer = $("#drawer");
             const $drawerMask = $('#drawer-mask');
             const viewer = new Viewer(document.getElementById('images-grid'), {url: 'data-original'});
@@ -235,12 +239,16 @@
             }
 
             const drawer = {
-                open(title, content, callback) {
+                open(title, content, callback, trigger = document.activeElement) {
+                    this.trigger = trigger.closest('.vi-dropdown')?.querySelector('[aria-expanded]') ?? trigger;
+                    $toolbar.find('.vi-dropdown [aria-expanded=true]').each(function () {
+                        this.closest('.vi-dropdown').dispatchEvent(new Event('close'));
+                    });
                     $drawerMask.stop(true, true).fadeIn(120);
-                    this.trigger = document.activeElement;
                     $drawer.addClass('is-open').prop('inert', false);
                     $('#album-toggle').attr('aria-expanded', 'true');
                     $('#drawer-close').trigger('focus');
+                    $toolbar.add($scroll).prop('inert', true);
                     $drawer.find('#drawer-title').text(title);
                     $drawer.find('#drawer-content').html(content);
                     callback && callback();
@@ -248,15 +256,21 @@
                 close(callback) {
                     $drawerMask.stop(true, true).fadeOut(120);
                     $drawer.removeClass('is-open').prop('inert', true);
+                    $toolbar.add($scroll).prop('inert', false);
                     $('#album-toggle').attr('aria-expanded', 'false');
                     $('#album-create-toggle').prop('hidden', true);
-                    if (this.trigger?.isConnected) this.trigger.focus();
+                    bindOperates();
+                    if (this.trigger?.isConnected && this.trigger.getClientRects().length) {
+                        this.trigger.focus();
+                    } else {
+                        $('#album-toggle').trigger('focus');
+                    }
                     albumsInfinite && albumsInfinite.destroy();
                     callback && callback();
                 },
-                toggle(title, content, callback) {
+                toggle(title, content, callback, trigger) {
                     if (!$drawer.hasClass('is-open')) {
-                        this.open(title, content, callback);
+                        this.open(title, content, callback, trigger);
                     } else {
                         this.close(callback);
                     }
@@ -268,7 +282,6 @@
             let albumsInfinite = null;
             const imagesInfinite = utils.infiniteScroll(IMAGES_SCROLL, {
                 url: '{{ route('user.images') }}',
-                classes: ['dragselect'],
                 success: function (response) {
                     if (!response.status) {
                         return toastr.error(response.message);
@@ -463,7 +476,7 @@
                             }
                         });
                     });
-                });
+                }, options?.trigger);
             }
 
             const setOrderBy = function (sort) {
@@ -488,16 +501,21 @@
             });
 
             $(document).keydown(e => {
-                if (e.keyCode === 65 && (e.altKey || e.metaKey)) {
+                if (e.keyCode === 65 && (e.altKey || e.metaKey) && !$scroll.prop('inert') && !$(e.target).is('input, textarea')) {
                     e.preventDefault();
                     ds.setSelection($(IMAGES_ITEM));
                 }
             });
         </script>
         <script>
+            const marquee = document.createElement('div');
+            marquee.className = 'image-marquee';
             const ds = new DragSelect({
-                area: $(IMAGES_SCROLL).get(0),
+                area: $scroll.get(0),
+                draggability: false,
                 keyboardDrag: false,
+                selector: marquee,
+                selectorAreaClass: 'image-marquee-area',
             });
 
             const bindOperates = () => {
@@ -526,15 +544,48 @@
                 $(operates.map(item => `[data-operate=${item}]`).toString()).css('display', 'block');
             };
 
-            ds.subscribe('predragstart', ({ event }) => {
-                if (utils.isMobile()) {
-                    ds.stop();
+            const scroll = $scroll.get(0);
+            let gesture = null;
+            let suppressClick = false;
+
+            // Keep touch scrolling and the explicit selection button independent of the marquee.
+            scroll.addEventListener('touchstart', event => event.stopPropagation(), {capture: true, passive: true});
+            scroll.addEventListener('mousedown', event => {
+                suppressClick = false;
+                if (event.button !== 0 || event.target.closest('.image-selector, .infinite-scroll span')) {
+                    event.stopPropagation();
+                    return;
                 }
 
-                if (! $(event.target).hasClass('dragselect')) {
-                    ds.break();
+                gesture = {
+                    x: event.clientX,
+                    y: event.clientY,
+                    selection: event.target.closest(IMAGES_ITEM) ? ds.getSelection() : null,
+                    dragged: false,
+                };
+            }, true);
+            ds.subscribe('Interaction:update', ({event}) => {
+                if (gesture && event && Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) >= 5) {
+                    gesture.dragged = true;
+                    marquee.classList.add('is-dragging');
                 }
             });
+            ds.subscribe('Interaction:end', () => {
+                if (!gesture) return;
+                suppressClick = gesture.dragged;
+                if (!gesture.dragged && gesture.selection) {
+                    ds.setSelection(gesture.selection);
+                }
+                gesture = null;
+                marquee.classList.remove('is-dragging');
+            });
+            scroll.addEventListener('click', event => {
+                if (suppressClick && event.detail > 0) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                }
+                suppressClick = false;
+            }, true);
             ds.subscribe('elementselect', _ => bindOperates());
             ds.subscribe('elementunselect', _ => bindOperates());
 
@@ -564,8 +615,8 @@
             });
 
             const methods = {
-                movements() {
-                    getAlbums({title: '选择相册'}, e => {
+                movements(trigger) {
+                    getAlbums({title: '选择相册', trigger}, e => {
                         let selected = ds.getSelection().map(item => $(item).data('id'));
                         $headerTitle.text(`移动 ${selected.length} 张图片至...`)
                         $(e).off('click', '.album-select').on('click', '.album-select', function () {
@@ -646,9 +697,7 @@
                         title: '请输入图片名称',
                         input: 'text',
                         inputValue: item.filename,
-                        inputAttributes: {
-                            autocapitalize: 'off'
-                        },
+                        inputAttributes: {autocapitalize: 'off', maxlength: '50'},
                         showCancelButton: true,
                         confirmButtonText: '确认',
                         showLoaderOnConfirm: true,
@@ -658,22 +707,22 @@
                                 name: value,
                             }).then(response => {
                                 if (! response.data.status) {
-                                    throw new Error(response.data.message)
+                                    Swal.showValidationMessage(window.viEscapeHtml(response.data.message));
+                                    return false;
                                 }
                                 return response.data;
-                            }).catch(error => Swal.showValidationMessage('服务异常，请稍后重试。'));
+                            }).catch(() => {
+                                Swal.showValidationMessage('服务异常，请稍后重试。');
+                                return false;
+                            });
                         },
                         allowOutsideClick: () => !Swal.isLoading()
                     }).then((result) => {
                         if (result.isConfirmed) {
-                            if (result.value.status) {
-                                item.filename = result.value.data.filename;
-                                setImageName($(e), item.filename);
-                                $(e).data('json', item);
-                                toastr.success(result.value.message);
-                            } else {
-                                toastr.error(result.value.message);
-                            }
+                            item.filename = result.value.data.filename;
+                            setImageName($(e), item.filename);
+                            $(e).data('json', item);
+                            toastr.success(result.value.message);
                         }
                     })
                 },
@@ -708,7 +757,7 @@
                         }
                     });
                 },
-                detail(e) {
+                detail(e, trigger) {
                     let item = $(e).data('json');
                     axios.get(`/user/images/${item.id}`).then(response => {
                         if (response.data.status) {
@@ -727,7 +776,7 @@
                                 .replace(/__permission__/g, image.permission === 1 ? '公开' : '私有')
                                 .replace(/__uploaded_ip__/g, () => window.viEscapeHtml(image.uploaded_ip))
                                 .replace(/__created_at__/g, () => window.viEscapeHtml(image.created_at))
-                            drawer.open(item.filename, content);
+                            drawer.open(item.filename, content, null, trigger);
                         } else {
                             toastr.error(response.data.message);
                         }
@@ -797,7 +846,7 @@
                 },
                 movements: {
                     text: '移动到相册',
-                    action: _ => methods.movements(),
+                    action: card => methods.movements(card.querySelector('.image-selector')),
                 },
                 remove: {
                     text: '移出当前相册',
@@ -807,7 +856,7 @@
                 detail: {
                     text: '详细信息',
                     visible: () => ds.getSelection().length === 1,
-                    action: e => methods.detail(e)
+                    action: card => methods.detail(card, card.querySelector('.image-selector')),
                 },
                 delete: {
                     text: '删除',
@@ -884,7 +933,7 @@
                         resetImages();
                         break;
                     case 'movements': // 移动到相册
-                        methods.movements();
+                        methods.movements(this);
                         break;
                     case 'remove': // 移出当前相册
                         methods.remove();
@@ -896,7 +945,7 @@
                         methods.permission();
                         break;
                     case 'detail':
-                        methods.detail(selected[0]);
+                        methods.detail(selected[0], this);
                         break;
                     case 'delete': // 删除
                         methods.delete();

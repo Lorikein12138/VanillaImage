@@ -45,7 +45,7 @@ class StrategyController extends Controller
         $validated = $request->validated();
         try {
             DB::transaction(function () use ($validated) {
-                $this->lockContainerStrategies();
+                Strategy::lockStorage();
                 $this->save(new Strategy(), $validated);
             }, 3);
         } catch (InvalidArgumentException $e) {
@@ -59,7 +59,7 @@ class StrategyController extends Controller
         $validated = $request->validated();
         try {
             DB::transaction(function () use ($request, $validated) {
-                $this->lockContainerStrategies();
+                Strategy::lockStorage();
                 $this->save(Strategy::query()->findOrFail($request->route('id')), $validated);
             }, 3);
         } catch (InvalidArgumentException $e) {
@@ -71,20 +71,13 @@ class StrategyController extends Controller
     public function delete(Request $request): Response
     {
         DB::transaction(function () use ($request) {
-            $this->lockContainerStrategies();
+            Strategy::lockStorage();
             if ($strategy = Strategy::query()->find($request->route('id'))) {
                 $strategy->images()->update(['strategy_id' => null]);
                 $strategy->delete();
             }
         }, 3);
         return $this->success('删除成功');
-    }
-
-    private function lockContainerStrategies(): void
-    {
-        if (config('app.container')) {
-            LocalMedia::lockStrategies();
-        }
     }
 
     private function save(Strategy $strategy, array $validated): void
