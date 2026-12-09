@@ -9,11 +9,12 @@
                         <option value="{{ $key }}" {{ request('status', -1) == $key ? 'selected' : '' }}>{{ $status }}</option>
                     @endforeach
                 </select>
-                <input class="px-2 text-sm rounded-md bg-white border-transparent focus:border-gray-500 focus:bg-white focus:ring-0" name="keywords" aria-label="搜索关键字" placeholder="输入关键字回车搜索..." value="{{ request('keywords') }}" />
+                <input class="px-2 text-sm rounded-md bg-white border-transparent focus:border-gray-500 focus:bg-white focus:ring-0" type="search" name="keywords" aria-label="搜索用户" placeholder="搜索用户名或邮箱" value="{{ request('keywords') }}" />
+                <button type="submit" class="vi-button vi-button-secondary">搜索</button>
             </div>
         </form>
 
-        <x-table :columns="['ID', '用户名', '邮箱', '角色组', '总容量', '剩余容量', '图片数量', '相册数量', '状态', '操作']">
+        <x-table label="用户列表" :columns="['ID', '用户名', '邮箱', '角色组', '总容量', '剩余容量', '图片数量', '相册数量', '状态', '操作']">
             @foreach($users as $user)
             <tr data-id="{{ $user->id }}" data-json='{{ $user->toJson() }}'>
                 <td class="px-6 py-4 whitespace-nowrap">{{ $user->id }}</td>

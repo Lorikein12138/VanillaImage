@@ -8,6 +8,7 @@
         <span id="header-title">@yield('title', \App\Utils::config(\App\Enums\ConfigKey::AppName))</span>
     </div>
     <div class="header-actions">
+        @yield('gallery-header-actions')
         @includeWhen($_is_notice, 'layouts.notice')
         @includeWhen($_group->strategies->isNotEmpty(), 'layouts.strategies')
         @include('layouts.user-nav')

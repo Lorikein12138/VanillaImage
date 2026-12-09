@@ -126,6 +126,8 @@ class Image extends Model
 
     public function scopeFilter(Builder $builder, Request $request)
     {
+        $keyword = $request->query('keyword');
+
         return $builder->when($request->query('order') ?: 'newest', function (Builder $builder, $order) {
             switch ($order) {
                 case 'earliest':
@@ -149,8 +151,10 @@ class Image extends Model
                     $builder->where('permission', ImagePermission::Private);
                     break;
             }
-        })->when($request->query('keyword'), function (Builder $builder, $keyword) {
-            $builder->where('origin_name', 'like', "%{$keyword}%")->orWhere('alias_name', 'like', "%{$keyword}%");
+        })->when(is_string($keyword) && $keyword !== '', function (Builder $builder) use ($keyword) {
+            $builder->where(fn (Builder $search) => $search
+                ->where('origin_name', 'like', "%{$keyword}%")
+                ->orWhere('alias_name', 'like', "%{$keyword}%"));
         })->when((int) $request->query('album_id'), function (Builder $builder, $albumId) {
             $builder->where('album_id', $albumId);
         }, function (Builder $builder) {

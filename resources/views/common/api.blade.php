@@ -5,15 +5,19 @@
         <p class="text-xl mb-2 text-gray-800 font-semibold">接口说明</p>
         <div class="space-y-4 bg-white p-3 rounded-md mb-10 shadow-custom">
             <div>
-                <p class="text-lg text-gray-700 font-semibold">接口URL</p>
-                <x-code>{{ request()->getSchemeAndHttpHost() }}/api/v1</x-code>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="text-lg text-gray-700 font-semibold">接口地址</h2>
+                    <button type="button" class="vi-button vi-button-secondary" id="copy-api-address">复制接口地址</button>
+                </div>
+                <x-code id="api-address">{{ request()->getSchemeAndHttpHost() }}/api/v1</x-code>
+                <p id="api-copy-status" role="status" class="text-sm text-gray-600"></p>
             </div>
 
             <div>
                 <p class="text-lg text-gray-700 font-semibold">验证方式</p>
                 <div class="my-2 text-sm bg-white rounded-md p-4 overflow-x-auto">
-                    当前版本接口采用 「HTTP 基本验证」的方式验证授权，获取到 token 后，通过设置请求 header 标头来验证请求(Bearer Token)，例如：
-                    <b class="block my-2 text-gray-600 text-sm">"Authorization": "Bearer 1|1bJbwlqBfnggmOMEZqXT5XusaIwqiZjCDs7r1Ob5"</b>
+                    获取访问令牌后，将它作为 Bearer Token 放入 Authorization 请求头。
+                    <b class="block my-2 break-words text-gray-600 text-sm">Authorization: Bearer &lt;token&gt;</b>
                     <p class="text-sm">如果未设置 Authorization 的情况下请求上传接口，将会被视为游客上传。</p>
                 </div>
             </div>
@@ -38,7 +42,7 @@
                     <tr>
                         <td class="px-3 py-2 whitespace-nowrap">Authorization</td>
                         <td class="px-3 py-2 whitespace-nowrap">String</td>
-                        <td class="px-3 py-2 whitespace-nowrap">授权 Token，例如：Bearer 1|1bJbwlqBfnggmOMEZqXT5XusaIwqiZjCDs7r1Ob5</td>
+                        <td class="px-3 py-2 whitespace-nowrap">访问令牌，格式为 Bearer &lt;token&gt;</td>
                     </tr>
                     <tr>
                         <td class="px-3 py-2 whitespace-nowrap"><span class="text-red-500">*</span>Accept</td>
@@ -406,7 +410,7 @@
         <p class="text-xl mb-2 text-gray-800 font-semibold">图片相关</p>
         <div class="space-y-4 bg-white p-3 rounded-md mb-10 shadow-custom">
             <div>
-                <p class="text-lg text-gray-700 font-semibold">上传图片</p>
+                <p class="text-lg text-gray-700 font-semibold">上传</p>
                 <x-code><span class="text-green-500 select-none">POST </span>/upload</x-code>
 
                 <div class="my-4 overflow-x-auto">
@@ -1012,4 +1016,23 @@
             </div>
         </div>
     </div>
+    @push('scripts')
+        <script>
+            document.getElementById('copy-api-address').addEventListener('click', async () => {
+                const address = document.getElementById('api-address');
+                const status = document.getElementById('api-copy-status');
+                try {
+                    await navigator.clipboard.writeText(address.textContent.trim());
+                    status.textContent = '已复制接口地址';
+                } catch {
+                    const selection = window.getSelection();
+                    const range = document.createRange();
+                    range.selectNodeContents(address);
+                    selection.removeAllRanges();
+                    selection.addRange(range);
+                    status.textContent = '已选中接口地址，请手动复制';
+                }
+            });
+        </script>
+    @endpush
 </x-app-layout>

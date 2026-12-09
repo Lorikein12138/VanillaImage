@@ -1,4 +1,4 @@
-@section('title', '上传图片')
+@section('title', '上传')
 
 @push('styles')
     <link rel="stylesheet" href="{{ asset('css/markdown-css/github-markdown-light.css') }}">

@@ -9,7 +9,7 @@
             </div>
         </form>
 
-        <x-table :columns="['ID', '名称', '驱动', '图片数量', '已使用储存', '操作']">
+        <x-table label="储存策略列表" :columns="['ID', '名称', '驱动', '图片数量', '已使用储存', '操作']">
             @foreach($strategies as $strategy)
             <tr data-id="{{ $strategy->id }}">
                 <td class="px-6 py-4 whitespace-nowrap">{{ $strategy->id }}</td>

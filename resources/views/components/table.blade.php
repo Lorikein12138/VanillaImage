@@ -1,4 +1,6 @@
-<div class="vi-table-scroll" tabindex="0" role="region" aria-label="数据表格">
+@props(['columns', 'label' => '数据表格'])
+
+<div class="vi-table-scroll" tabindex="0" role="region" aria-label="{{ $label }}">
     <table class="vi-table">
         <thead>
             <tr>

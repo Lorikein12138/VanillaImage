@@ -105,7 +105,23 @@ class Controller extends BaseController
     public function upload(Request $request, ImageService $service): Response
     {
         try {
-            $image = $service->store($request);
+            $albumId = null;
+            if ($request->has('album_id')) {
+                if (! $request->user()) {
+                    throw new UploadException('请先登录后指定相册');
+                }
+
+                $value = $request->input('album_id');
+                if ((! is_int($value) && ! is_string($value)) || ! ctype_digit((string) $value)) {
+                    throw new UploadException('请选择正确的相册');
+                }
+                $albumId = filter_var(ltrim((string) $value, '0') ?: '0', FILTER_VALIDATE_INT);
+                if ($albumId === false) {
+                    throw new UploadException('请选择正确的相册');
+                }
+            }
+
+            $image = $service->store($request, $albumId);
         } catch (UploadException $e) {
             return $this->fail($e->getMessage());
         } catch (\Throwable $e) {

@@ -72,10 +72,11 @@ class ImageService
 {
     /**
      * @param  Request  $request
+     * @param  int|null $albumId 缺省时使用默认相册，0 表示未分类
      * @return Image
      * @throws UploadException
      */
-    public function store(Request $request): Image
+    public function store(Request $request, ?int $albumId = null): Image
     {
         $file = $request->file('file');
         if (! $file instanceof UploadedFile || ! $file->isValid()) {
@@ -151,11 +152,16 @@ class ImageService
                 throw new UploadException('储存空间不足');
             }
 
-            // 图片保存至默认相册(若有)
-            if ($albumId = $user->configs->get(UserConfigKey::DefaultAlbum)) {
-                if ($user->albums()->where('id', $albumId)->exists()) {
+            if ($albumId !== null) {
+                if ($albumId > 0) {
+                    if (! $user->albums()->whereKey($albumId)->exists()) {
+                        throw new UploadException('不存在的相册');
+                    }
                     $image->album_id = $albumId;
                 }
+            } elseif (($defaultAlbumId = $user->configs->get(UserConfigKey::DefaultAlbum))
+                && $user->albums()->where('id', $defaultAlbumId)->exists()) {
+                $image->album_id = $defaultAlbumId;
             }
 
             $image->user_id = $user->id;
@@ -235,7 +241,7 @@ class ImageService
             });
         };
 
-        $this->persistUpload($image, $file, $updateNum);
+        $this->persistUpload($image, $file, $updateNum, $albumId);
 
         // 图片检测，跳过 tif、ico 以及 psd 格式
         if ($configs->get(GroupConfigKey::IsEnableScan) && ! in_array($extension, ['psd', 'ico', 'tif'])) {
@@ -264,11 +270,14 @@ class ImageService
         return $image;
     }
 
-    private function persistUpload(Image $image, UploadedFile $file, Closure $updateNum): void
+    private function persistUpload(Image $image, UploadedFile $file, Closure $updateNum, ?int $albumId): void
     {
         try {
-            DB::transaction(function () use ($image, $file, $updateNum) {
+            DB::transaction(function () use ($image, $file, $updateNum, $albumId) {
                 Strategy::lockStorage();
+                if ($albumId > 0 && ! $image->album()->where('user_id', $image->user_id)->lockForUpdate()->first()) {
+                    throw new UploadException('不存在的相册');
+                }
                 $strategy = Strategy::query()->findOrFail($image->strategy_id);
 
                 $images = Image::query()->where('strategy_id', $strategy->id);
@@ -293,7 +302,15 @@ class ImageService
                             $suffix = '-'.Str::random(10).'.'.$image->extension;
                             $image->name = mb_strcut($stem, 0, 255 - strlen($suffix), 'UTF-8').$suffix;
                         }
+                    }
 
+                    // Complete the database writes before creating a new storage object.
+                    if (! $image->save()) {
+                        throw new UploadException('图片记录保存失败');
+                    }
+                    $updateNum('increment');
+
+                    if ($filesystem !== null) {
                         $handle = fopen($file->getRealPath(), 'rb');
                         if ($handle === false) {
                             throw new UploadException('图片上传失败');
@@ -307,11 +324,6 @@ class ImageService
                             }
                         }
                     }
-
-                    if (! $image->save()) {
-                        throw new UploadException('图片记录保存失败');
-                    }
-                    $updateNum('increment');
                 } catch (Throwable $error) {
                     if ($newPath !== null && DB::connection()->getPdo()->inTransaction()) {
                         try {

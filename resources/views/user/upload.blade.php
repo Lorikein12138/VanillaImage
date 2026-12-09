@@ -1,4 +1,4 @@
-@section('title', '上传图片')
+@section('title', '上传')
 
 <x-app-layout>
     <x-upload />
