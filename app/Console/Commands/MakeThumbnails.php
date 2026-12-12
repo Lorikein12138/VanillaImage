@@ -3,9 +3,8 @@
 namespace App\Console\Commands;
 
 use App\Models\Image;
-use App\Services\ImageService;
+use App\Services\Media\ThumbnailGenerator;
 use Illuminate\Console\Command;
-use League\Flysystem\FilesystemException;
 use Symfony\Component\Console\Helper\ProgressBar;
 
 class MakeThumbnails extends Command
@@ -29,13 +28,11 @@ class MakeThumbnails extends Command
      *
      * @return int
      */
-    public function handle()
+    public function handle(ThumbnailGenerator $service): int
     {
         $progress = new ProgressBar($this->output, Image::query()->count());
         $progress->setMessage('获取图片处理中...');
         $progress->start();
-
-        $service = new ImageService();
 
         /** @var Image $image */
         foreach (Image::query()->whereNotNull('strategy_id')->cursor() as $image) {

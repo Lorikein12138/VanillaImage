@@ -47,6 +47,82 @@ class ImageLibraryTest extends TestCase
         $this->actingAs($user->refresh());
     }
 
+    public function test_invalid_movement_ids_cannot_detach_an_image(): void
+    {
+        $album = Auth::user()->albums()->create(['name' => 'Source']);
+        $image = $this->upload($this->png('red'), ['album_id' => $album->id]);
+        foreach ([[[$image->id], 'invalid'], [[$image->id.'x'], null], [[[$image->id]], 0]] as [$selected, $id]) {
+            $this->putJson(route('user.images.movement'), compact('selected', 'id'))
+                ->assertOk()->assertJsonPath('status', false);
+            $this->assertSame($album->id, $image->refresh()->album_id);
+        }
+    }
+
+    public function test_failed_rejection_counter_preserves_the_original(): void
+    {
+        $image = $this->upload($this->png('red'));
+        $user = Auth::user();
+        User::updating(static function () {
+            throw new RuntimeException('Counter failed');
+        });
+        try {
+            app(\App\Services\Upload\UploadWriter::class)->reject($image, $user);
+            $this->fail('Expected a counter failure');
+        } catch (RuntimeException $error) {
+            $this->assertSame('Counter failed', $error->getMessage());
+        }
+        $this->assertModelExists($image);
+        $this->uploads->assertExists($image->pathname);
+    }
+
+    public function test_moving_from_all_images_recounts_every_source_album(): void
+    {
+        $user = Auth::user();
+        $first = $user->albums()->create(['name' => 'First']);
+        $second = $user->albums()->create(['name' => 'Second']);
+        $target = $user->albums()->create(['name' => 'Destination']);
+        $a = $this->upload($this->png('red'), ['album_id' => $first->id]);
+        $b = $this->upload($this->png('blue'), ['album_id' => $second->id]);
+
+        $this->putJson(route('user.images.movement'), [
+            'selected' => [$a->id, $b->id], 'id' => $target->id, 'album_id' => null,
+        ])->assertOk()->assertJsonPath('status', true);
+
+        $this->assertSame(2, $target->refresh()->image_num);
+        $this->assertSame(0, $first->refresh()->image_num);
+        $this->assertSame(0, $second->refresh()->image_num);
+
+        $other = User::factory()->create()->albums()->create(['name' => 'Other']);
+        $this->putJson(route('user.images.movement'), [
+            'selected' => [$a->id], 'id' => $other->id,
+        ])->assertOk()->assertJsonPath('status', false);
+        $this->assertSame($target->id, $a->refresh()->album_id);
+        $this->assertSame(2, $target->refresh()->image_num);
+    }
+
+    public function test_protected_link_checks_access_before_returning_cached_image_bytes(): void
+    {
+        $image = $this->upload($this->png('red'));
+        $group = $image->group;
+        $group->configs = $group->configs
+            ->put(GroupConfigKey::IsEnableOriginalProtection, true)
+            ->put(GroupConfigKey::IsEnableWatermark, false)
+            ->put(GroupConfigKey::ImageCacheTtl, 60);
+        $group->save();
+
+        $bytes = $this->uploads->get($image->pathname);
+        $this->get("/{$image->key}.PNG")->assertOk()
+            ->assertHeader('Content-Type', 'image/png')
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertStreamedContent($bytes);
+        $this->assertSame($bytes, Cache::get("image_{$image->key}"));
+        $this->get("/{$image->key}.jpg")->assertNotFound();
+
+        $group->configs = $group->configs->put(GroupConfigKey::IsEnableOriginalProtection, false);
+        $group->save();
+        $this->get("/{$image->key}.png")->assertNotFound();
+    }
+
     public function test_rename_adds_and_changes_the_display_suffix_without_changing_the_original(): void
     {
         $image = $this->upload($this->png('red'));

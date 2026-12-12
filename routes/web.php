@@ -16,7 +16,8 @@ use App\Http\Middleware\CheckIsEnableGallery;
 use App\Http\Middleware\CheckIsEnableGuestUpload;
 use Illuminate\Support\Facades\Route;
 use App\Http\Middleware\CheckIsInstalled;
-use App\Http\Controllers\Controller;
+use App\Http\Controllers\Common\InstallController;
+use App\Http\Controllers\Common\UploadController;
 use App\Http\Controllers\User\UserController;
 use App\Http\Controllers\User\ImageController;
 use App\Http\Controllers\User\AlbumController;
@@ -35,8 +36,8 @@ Route::get('/', fn () => view('welcome'))
     ->middleware(CheckIsInstalled::class)
     ->middleware(CheckIsEnableGuestUpload::class);
 
-Route::any('install', [Controller::class, 'install'])->name('install');
-Route::post('upload', [Controller::class, 'upload']);
+Route::any('install', InstallController::class)->name('install');
+Route::post('upload', UploadController::class);
 Route::group(['middleware' => ['auth']], function () {
     Route::get('dashboard', [UserController::class, 'dashboard'])->name('dashboard');
     Route::get('gallery', [GalleryController::class, 'index'])->middleware(CheckIsEnableGallery::class)->name('gallery');

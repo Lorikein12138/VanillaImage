@@ -8,6 +8,9 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: release-${{ github.ref }}
+
 env:
   IMAGE: ghcr.io/lorikein12138/vanillaimage
 
@@ -23,15 +26,20 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Check release tag
-        if: github.ref_type == 'tag'
+      - name: Check release version
         run: |
-          if ! [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][a-zA-Z0-9._-]+)?$ ]]; then
-            echo "::error::Release tags must use a version such as v1.2.3."
+          version=$(cat config/VERSION)
+          if ! [[ "$version" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::Expected a version such as v1.2.3."
             exit 1
           fi
-          if ! git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/master; then
-            echo "::error::Release tags must point to a commit on master."
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            if [[ "$GITHUB_REF_NAME" != "$version" ]] || ! git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/master; then
+              echo "::error::Release tags must match config/VERSION on master."
+              exit 1
+            fi
+          elif [[ "$GITHUB_SHA" != "$(git rev-parse refs/remotes/origin/master)" ]]; then
+            echo "::error::Only the current master commit can update latest."
             exit 1
           fi
       - name: Sign in to GHCR
@@ -39,15 +47,13 @@ jobs:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
       - name: Publish commit and channel tags
+        if: github.ref == 'refs/heads/master'
         run: |
-          version="$GITHUB_SHA"
-          channel=master
-          if [ "$GITHUB_REF_TYPE" = tag ]; then
-            version="$GITHUB_REF_NAME"
-            channel="$GITHUB_REF_NAME"
-          fi
           docker buildx build --push \
             --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
             --label "org.opencontainers.image.revision=$GITHUB_SHA" \
-            --label "org.opencontainers.image.version=$version" \
-            --tag "$IMAGE:sha-$GITHUB_SHA" --tag "$IMAGE:$channel" .
+            --label "org.opencontainers.image.version=$(cat config/VERSION)" \
+            --tag "$IMAGE:sha-$GITHUB_SHA" --tag "$IMAGE:master" --tag "$IMAGE:latest" .
+      - name: Publish version tag
+        if: github.ref_type == 'tag'
+        run: docker buildx imagetools create --prefer-index=false --tag "$IMAGE:$GITHUB_REF_NAME" "$IMAGE:sha-$GITHUB_SHA"
