@@ -1,12 +1,16 @@
 # VanillaImage
 
-VanillaImage 是自托管图床，使用 PHP 8.6、Laravel 13 和 Imagick 运行。它支持原 2.1 版的网页、API、数据库结构和账号。
+VanillaImage 是独立维护的自托管图床，使用 PHP 8.6、Laravel 13 和 Imagick 运行。它兼容原 2.1 版的网页、API、数据库结构和账号。
+
+## 版本
+
+VanillaImage 从 `v1.0.0` 开始独立采用语义化版本 `vX.Y.Z`。不兼容变更递增 X，向后兼容的新功能递增 Y，兼容性修复递增 Z。递增较高位时将低位归零。每次发布前更新 [config/VERSION](config/VERSION)，待主分支镜像发布成功后，在同一提交上创建同名 Git 标签。
 
 ## Docker
 
 默认 Compose 仅运行 VanillaImage Web 容器，绑定宿主机的 `127.0.0.1:8080`。可用 `VANILLAIMAGE_PORT` 和 `VANILLAIMAGE_DATA_DIR` 调整端口和数据目录。图床对外服务使用 HTTPS 反向代理。
 
-GitHub Actions 对 PR 构建并检查镜像。通过检查的主分支发布到 `ghcr.io/lorikein12138/vanillaimage:master`，正式版本发布对应 `vX.Y.Z` 标签，两者也有 `sha-<commit>` 标签。设置 `VANILLAIMAGE_IMAGE=ghcr.io/lorikein12138/vanillaimage:<tag>` 后执行 `docker compose pull`，或执行 `docker compose build` 从源码构建。更新和回退可按镜像 digest 固定版本。
+GitHub Actions 对 PR 构建并检查镜像。主分支发布 `latest`、`master` 和 `sha-<commit>` 标签，正式版本复用同一镜像。设置 `VANILLAIMAGE_IMAGE=ghcr.io/lorikein12138/vanillaimage:latest` 后执行 `docker compose pull` 和 `docker compose up -d`，或执行 `docker compose build` 从源码构建。回退时可指定版本标签或镜像摘要。
 
 公开 Docker Hub 镜像位于 `docker.io/lorikein12138/vanillaimage`。发布后也可将其中的同版本标签用作 `VANILLAIMAGE_IMAGE`。
 

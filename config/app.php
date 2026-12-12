@@ -16,7 +16,7 @@ return [
     */
 
     'name' => env('APP_NAME', 'VanillaImage'),
-    'release' => env('VANILLAIMAGE_VERSION', '2.1-php86'),
+    'release' => env('VANILLAIMAGE_VERSION', trim(file_get_contents(__DIR__.'/VERSION'))),
     'container' => env('VANILLAIMAGE_CONTAINER', false),
     'allow_install' => env('VANILLAIMAGE_ALLOW_INSTALL', false),
     'trusted_proxies' => env('VANILLAIMAGE_TRUSTED_PROXIES', ''),

@@ -4,7 +4,7 @@ namespace App\Models;
 
 use App\Enums\GroupConfigKey;
 use App\Enums\ImagePermission;
-use App\Services\ImageService;
+use App\Services\Storage\FilesystemFactory;
 use App\Utils;
 use Illuminate\Support\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -217,7 +217,7 @@ class Image extends Model
     public function filesystem(): Filesystem
     {
         if (is_null($this->filesystem)) {
-            $this->filesystem = new Filesystem((new ImageService())->getAdapter($this->strategy));
+            $this->filesystem = app(FilesystemFactory::class)->forStrategy($this->strategy);
         }
         return $this->filesystem;
     }

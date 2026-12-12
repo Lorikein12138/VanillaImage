@@ -84,11 +84,11 @@ class ImageController extends Controller
         return $this->success();
     }
 
-    public function delete(Request $request): Response
+    public function delete(Request $request, UserService $service): Response
     {
         /** @var Image $image */
         $image = Image::with('user', 'strategy', 'album')->find($request->route('id'));
-        (new UserService())->deleteImages([$image->id]);
+        $service->deleteImages([$image->id]);
         return $this->success('删除成功');
     }
 }

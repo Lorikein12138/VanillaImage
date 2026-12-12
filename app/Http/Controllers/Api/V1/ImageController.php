@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Exceptions\UploadException;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ImageUploadRequest;
 use App\Models\Image;
 use App\Models\User;
 use App\Services\ImageService;
@@ -41,7 +42,7 @@ class ImageController extends Controller
         }
 
         try {
-            $image = $service->store($request);
+            $image = $service->store(ImageUploadRequest::input($request));
         } catch (UploadException $e) {
             return $this->fail($e->getMessage());
         } catch (\Throwable $e) {
@@ -73,11 +74,11 @@ class ImageController extends Controller
         return $this->success('success', $images);
     }
 
-    public function destroy(Request $request): Response
+    public function destroy(Request $request, UserService $service): Response
     {
         /** @var User $user */
         $user = Auth::user();
-        (new UserService())->deleteImages([$request->route('key')], $user, 'key');
+        $service->deleteImages([$request->route('key')], $user, 'key');
         return $this->success('删除成功');
     }
 }

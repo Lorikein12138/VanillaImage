@@ -5,14 +5,13 @@ namespace App\Http\Controllers\User;
 use App\Enums\ImagePermission;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ImageRenameRequest;
-use App\Models\Album;
+use App\Services\Library\MoveImages;
 use App\Models\Image;
 use App\Models\User;
 use App\Services\UserService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class ImageController extends Controller
@@ -90,35 +89,27 @@ class ImageController extends Controller
         return $this->success('重命名成功', $image->only('id', 'filename'));
     }
 
-    public function movement(Request $request): Response
+    public function movement(Request $request, MoveImages $move): Response
     {
-        /** @var User $user */
-        $user = Auth::user();
-        DB::transaction(function () use ($user, $request) {
-            /** @var null|Album $album */
-            $album = $user->albums()->find((int) $request->input('id'));
-            $user->images()->whereIn('id', $request->input('selected'))->update([
-                'album_id' => $album->id ?? null,
-            ]);
-            if ($album) {
-                $album->image_num = $album->images()->count();
-                $album->save();
-            }
-            if ($albumId = (int) $request->input('album_id')) {
-                /** @var Album $originAlbum */
-                $originAlbum = $user->albums()->find($albumId);
-                $originAlbum->image_num = $originAlbum->images()->count();
-                $originAlbum->save();
-            }
-        });
+        $ids = $request->input('selected');
+        $destination = $request->input('id') ?? 0;
+        $validId = static fn ($id) => (is_int($id) || is_string($id))
+            && filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) !== false;
+        if (! is_array($ids) || ! array_is_list($ids) || ! $ids || ! array_all($ids, $validId)
+            || (! in_array($destination, [0, '0'], true) && ! $validId($destination))) {
+            return $this->fail('请选择正确的图片和相册');
+        }
+        if (! $move->execute($request->user(), $ids, (int) $destination)) {
+            return $this->fail('不存在的相册');
+        }
         return $this->success('移动成功');
     }
 
-    public function delete(Request $request): Response
+    public function delete(Request $request, UserService $service): Response
     {
         /** @var User $user */
         $user = Auth::user();
-        (new UserService())->deleteImages($request->all() ?: [], $user);
+        $service->deleteImages($request->all() ?: [], $user);
         return $this->success('删除成功');
     }
 }
