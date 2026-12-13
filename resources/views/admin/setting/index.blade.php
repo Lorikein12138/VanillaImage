@@ -36,6 +36,47 @@
             </div>
         </form>
 
+        @inject('branding', 'App\Services\SiteBranding')
+        <h2 class="section-title" id="site-branding">网站标识</h2>
+        <div class="p-4 rounded-md bg-white mb-8 shadow-custom space-y-4">
+            @if(session('branding-status'))
+                <p class="vi-message vi-message-success" role="status">{{ session('branding-status') }}</p>
+            @endif
+
+            <div class="grid gap-4 md:grid-cols-2">
+                @foreach(['logo' => '网站 Logo', 'favicon' => '浏览器图标（Favicon）'] as $kind => $label)
+                    @php($current = $branding->url($kind))
+                    <section class="min-w-0 space-y-3" aria-labelledby="branding-{{ $kind }}-title">
+                        <div class="flex items-center space-x-3">
+                            <img class="site-brand-mark" src="{{ $current }}" width="34" height="34" alt="">
+                            <h3 class="font-semibold" id="branding-{{ $kind }}-title">{{ $label }}</h3>
+                        </div>
+                        <form action="{{ route('admin.settings.branding.save', $kind) }}" method="post" enctype="multipart/form-data" class="space-y-3">
+                            @csrf
+                            <label class="block text-sm font-medium" for="branding-{{ $kind }}">选择{{ $label }}</label>
+                            <input type="file" class="block w-full text-sm" id="branding-{{ $kind }}" name="image" required
+                                   accept="image/png,image/jpeg,image/webp{{ $kind === 'favicon' ? ',.ico' : '' }}"
+                                   aria-describedby="branding-{{ $kind }}-hint{{ $errors->getBag($kind)->has('image') ? ' branding-'.$kind.'-error' : '' }}">
+                            <p class="text-sm text-gray-600" id="branding-{{ $kind }}-hint">
+                                PNG、JPEG、WebP{{ $kind === 'favicon' ? ' 或 ICO' : '' }}，最大 512 KB，宽高均不超过 2048 像素。
+                            </p>
+                            @error('image', $kind)
+                                <p class="text-sm text-red-700" id="branding-{{ $kind }}-error" role="alert">{{ $message }}</p>
+                            @enderror
+                            <x-button type="submit">上传{{ $kind === 'logo' ? ' Logo' : '图标' }}</x-button>
+                        </form>
+                        @if($current !== asset('favicon.ico'))
+                            <form action="{{ route('admin.settings.branding.reset', $kind) }}" method="post">
+                                @csrf
+                                @method('DELETE')
+                                <button class="vi-button vi-button-secondary" type="submit">恢复默认{{ $kind === 'logo' ? ' Logo' : '图标' }}</button>
+                            </form>
+                        @endif
+                    </section>
+                @endforeach
+            </div>
+        </div>
+
         <h2 class="section-title">控制</h2>
         <form data-system-settings action="{{ route('admin.settings.save') }}">
             <div class="relative p-4 rounded-md bg-white mb-8 space-y-4 shadow-custom">
