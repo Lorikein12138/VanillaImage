@@ -178,6 +178,33 @@ class ImageLibraryTest extends TestCase
         $this->assertCount(2, $this->uploads->allFiles());
     }
 
+    public function test_timestamp_uploads_advance_by_one_microsecond_until_a_name_is_free(): void
+    {
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2025-01-15 12:00:00.123456', 'UTC'));
+        $group = Auth::user()->group;
+        $group->configs = $group->configs
+            ->put(GroupConfigKey::PathNamingRule, 'library/{timestamp}')
+            ->put(GroupConfigKey::FileNamingRule, 'photo-{timestamp}');
+        $group->save();
+
+        $red = $this->png('red');
+        $blue = $this->png('blue');
+        $first = $this->upload($red);
+        $this->assertSame('library/1736942400/photo-1736942400123456.png', $first->pathname);
+
+        $occupiedPath = 'library/1736942400/photo-1736942400123457.png';
+        $this->uploads->put($occupiedPath, 'existing storage object');
+
+        $second = $this->upload($blue);
+        $duplicate = $this->upload($red);
+        $this->assertSame('library/1736942400/photo-1736942400123458.png', $second->pathname);
+        $this->assertSame($first->pathname, $duplicate->pathname);
+        $this->assertSame($red, $this->uploads->get($first->pathname));
+        $this->assertSame($blue, $this->uploads->get($second->pathname));
+        $this->assertSame('existing storage object', $this->uploads->get($occupiedPath));
+    }
+
+
     public function test_upload_preserves_an_existing_file_without_an_image_record(): void
     {
         $occupiedPath = 'library/1736942400.png';

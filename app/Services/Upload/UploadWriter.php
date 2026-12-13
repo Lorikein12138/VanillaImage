@@ -8,6 +8,7 @@ use App\Models\Strategy;
 use App\Models\User;
 use App\Services\Storage\FilesystemFactory;
 use App\Utils;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -19,10 +20,15 @@ final readonly class UploadWriter
 {
     public function __construct(private FilesystemFactory $filesystems) {}
 
-    public function save(Image $image, UploadedFile $file, ?User $user, ?int $albumId): void
-    {
+    public function save(
+        Image $image,
+        UploadedFile $file,
+        ?User $user,
+        ?int $albumId,
+        ?Closure $nextTimestampName = null,
+    ): void {
         try {
-            DB::transaction(function () use ($image, $file, $user, $albumId) {
+            DB::transaction(function () use ($image, $file, $user, $albumId, $nextTimestampName) {
                 Strategy::lockStorage();
                 if ($albumId > 0 && ! $image->album()->where('user_id', $image->user_id)->lockForUpdate()->first()) {
                     throw new UploadException('不存在的相册');
@@ -47,7 +53,12 @@ final readonly class UploadWriter
                         $filesystem = $this->filesystems->forStrategy($strategy);
                         $paths = $this->imagesInDirectory($images, $image->path);
                         $stem = Str::beforeLast($image->name, '.');
+                        $offset = 0;
                         while ((clone $paths)->where('name', $image->name)->exists() || $filesystem->fileExists($image->pathname)) {
+                            if ($nextTimestampName !== null) {
+                                $image->name = $nextTimestampName(++$offset);
+                                continue;
+                            }
                             $suffix = '-'.Str::random(10).'.'.$image->extension;
                             $image->name = mb_strcut($stem, 0, 255 - strlen($suffix), 'UTF-8').$suffix;
                         }
