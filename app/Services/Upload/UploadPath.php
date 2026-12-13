@@ -2,19 +2,26 @@
 
 namespace App\Services\Upload;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
 
 final readonly class UploadPath
 {
-    public function expand(string $pathname, UploadedFile $file, ?int $userId): string
+    public function expand(string $pathname, UploadedFile $file, ?int $userId, ?CarbonImmutable $time = null): string
     {
+        $time ??= CarbonImmutable::now();
+        $separator = strrpos($pathname, '/');
+        $nameStart = $separator === false ? 0 : $separator + 1;
+        $pathname = substr($pathname, 0, $nameStart)
+            .str_replace('{timestamp}', $time->format('Uu'), substr($pathname, $nameStart));
+
         $array = [
-            '{Y}' => date('Y'),
-            '{y}' => date('y'),
-            '{m}' => date('m'),
-            '{d}' => date('d'),
-            '{timestamp}' => time(),
+            '{Y}' => $time->format('Y'),
+            '{y}' => $time->format('y'),
+            '{m}' => $time->format('m'),
+            '{d}' => $time->format('d'),
+            '{timestamp}' => $time->format('U'),
             '{uniqid}' => uniqid(),
             '{md5}' => md5(microtime().Str::random()),
             '{md5-16}' => substr(md5(microtime().Str::random()), 0, 16),

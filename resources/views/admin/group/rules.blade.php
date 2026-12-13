@@ -30,7 +30,7 @@
             </tr>
             <tr>
                 <td class="px-3 py-2 text-gray-600 text-sm">{timestamp}</td>
-                <td class="px-3 py-2 text-sm">时间戳(秒)</td>
+                <td class="px-3 py-2 text-sm">Unix 时间戳（目录使用秒，文件名使用微秒）</td>
             </tr>
             <tr>
                 <td class="px-3 py-2 text-gray-600 text-sm">{uniqid}</td>

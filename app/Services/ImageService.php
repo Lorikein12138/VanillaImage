@@ -12,6 +12,8 @@ use App\Services\Upload\UploadPath;
 use App\Services\Upload\UploadPolicy;
 use App\Services\Upload\UploadProcessor;
 use App\Services\Upload\UploadWriter;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Str;
 
 final readonly class ImageService
 {
@@ -29,12 +31,14 @@ final readonly class ImageService
         [$image, $configs] = $this->policy->prepare($input);
         $file = $this->processor->process($input->file, $configs);
         $extension = strtolower($file->getClientOriginalExtension());
-        $filename = $this->paths->expand(
-            $configs->get(GroupConfigKey::PathNamingRule).'/'.$configs->get(GroupConfigKey::FileNamingRule),
-            $file,
-            $input->user?->id,
-        );
-        $pathname = ltrim($filename.".{$extension}", '/');
+        $namingRule = $configs->get(GroupConfigKey::PathNamingRule).'/'.$configs->get(GroupConfigKey::FileNamingRule);
+        $filenameRule = Str::afterLast($namingRule, '/');
+        $time = CarbonImmutable::now();
+        $userId = $input->user?->id;
+        $pathname = ltrim($this->paths->expand($namingRule, $file, $userId, $time).".{$extension}", '/');
+        $nextTimestampName = str_contains($filenameRule, '{timestamp}')
+            ? fn (int $offset) => $this->paths->expand($filenameRule, $file, $userId, $time->addMicroseconds($offset)).".{$extension}"
+            : null;
 
         [$width, $height] = @getimagesize($file->getRealPath()) ?: [400, 400];
 
@@ -53,7 +57,7 @@ final readonly class ImageService
             'uploaded_ip' => $input->ip,
         ]);
 
-        $this->writer->save($image, $file, $input->user, $input->albumId);
+        $this->writer->save($image, $file, $input->user, $input->albumId, $nextTimestampName);
 
         // 图片检测，跳过 tif、ico 以及 psd 格式
         if ($configs->get(GroupConfigKey::IsEnableScan) && ! in_array($extension, ['psd', 'ico', 'tif'])) {
