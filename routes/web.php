@@ -109,12 +109,19 @@ Route::group(['prefix' => 'admin', 'middleware' => ['auth.admin']], function () 
     Route::group(['prefix' => 'settings'], function () {
         Route::get('', [AdminSettingController::class, 'index'])->name('admin.settings');
         Route::put('save', [AdminSettingController::class, 'save'])->name('admin.settings.save');
+        Route::post('branding/{kind}', [AdminSettingController::class, 'saveBranding'])
+            ->whereIn('kind', ['logo', 'favicon'])->name('admin.settings.branding.save');
+        Route::delete('branding/{kind}', [AdminSettingController::class, 'resetBranding'])
+            ->whereIn('kind', ['logo', 'favicon'])->name('admin.settings.branding.reset');
         Route::post('mail-test', [AdminSettingController::class, 'mailTest'])->name('admin.settings.mail.test');
         Route::get('check-update', [AdminSettingController::class, 'checkUpdate'])->name('admin.settings.check.update');
         Route::post('upgrade', [AdminSettingController::class, 'upgrade'])->name('admin.settings.upgrade');
         Route::get('upgrade/progress', [AdminSettingController::class, 'upgradeProgress'])->name('admin.settings.upgrade.progress');
     });
 });
+
+Route::get('site-branding/{kind}', \App\Http\Controllers\Common\SiteBrandingController::class)
+    ->whereIn('kind', ['logo', 'favicon'])->name('site-branding.show');
 
 require __DIR__.'/image.php';
 require __DIR__.'/auth.php';

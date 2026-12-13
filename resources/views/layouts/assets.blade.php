@@ -1,3 +1,4 @@
+<link rel="icon" href="{{ app(\App\Services\SiteBranding::class)->url('favicon') }}">
 <link rel="stylesheet" href="{{ asset('css/fontawesome.css') }}">
 @stack('styles')
 <link rel="stylesheet" href="{{ asset('css/common.css') }}?t=20220817">

@@ -45,7 +45,7 @@ VANILLAIMAGE_ALLOW_INSTALL=1 docker compose up -d
 
 Apache 的 PHP 执行入口固定在镜像内。旧公开媒体从已登记的本地策略下读取，缩略图和原图保护保留各自的原 URL。数据库和私密配置位于公开目录之外。
 
-如需沿用自行维护的 `custom.js` 和站点图标，可在部署 override 中分别将源文件只读挂载为 `/var/www/html/public/js/custom.js` 和 `/var/www/html/public/favicon.ico`。
+管理员可在「系统设置 → 网站标识」独立设置 Logo 和浏览器图标。文件随 `data/storage/app/site-branding/` 持久化，备份存储目录时一并保留。自行维护的 `custom.js` 和原有默认图标仍可通过部署 override 只读挂载至 `/var/www/html/public/js/custom.js` 和 `/var/www/html/public/favicon.ico`。
 
 ## 开发检查
 
