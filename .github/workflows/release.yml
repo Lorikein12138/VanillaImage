@@ -13,7 +13,7 @@ concurrency:
 
 env:
   GHCR_IMAGE: ghcr.io/lorikein12138/vanillaimage
-  DOCKER_HUB_IMAGE: docker.io/lorikein12138/vanillaimage
+  DOCKER_HUB_IMAGE: lorikein12138/vanillaimage
 
 jobs:
   publish:

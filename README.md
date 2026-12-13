@@ -12,7 +12,7 @@ VanillaImage 从 `v1.0.0` 开始独立采用语义化版本 `vX.Y.Z`。不兼容
 
 GitHub Actions 对 PR 构建并检查镜像。主分支构建一次，并将 `latest`、`master` 和 `sha-<commit>` 同时发布到 Docker Hub 和 GHCR。正式版本标签复用该提交的镜像。
 
-部署时设置 `VANILLAIMAGE_IMAGE=docker.io/lorikein12138/vanillaimage:latest`，执行 `docker compose pull` 和 `docker compose up -d`。也可使用公开的 `ghcr.io/lorikein12138/vanillaimage:latest`，或执行 `docker compose build` 从源码构建。回退时可指定已验证的版本标签或镜像摘要。
+部署时设置 `VANILLAIMAGE_IMAGE=lorikein12138/vanillaimage:latest`，执行 `docker compose pull` 和 `docker compose up -d`。也可使用公开的 `ghcr.io/lorikein12138/vanillaimage:latest`，或执行 `docker compose build` 从源码构建。回退时可指定已验证的版本标签或镜像摘要。
 
 ### 新安装
 
