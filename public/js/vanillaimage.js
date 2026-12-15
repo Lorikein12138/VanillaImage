@@ -80,6 +80,7 @@ window.viEscapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (charac
                 trigger.setAttribute('aria-expanded', 'false');
                 this.$watch('open', (open) => {
                     trigger.setAttribute('aria-expanded', String(open));
+                    if (open) this.$nextTick(() => this.fitPanel());
                 });
                 trigger.addEventListener('keydown', (event) => {
                     if (trigger.tagName === 'A' && event.key === ' ') {
@@ -87,6 +88,13 @@ window.viEscapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (charac
                         trigger.click();
                     }
                 });
+            },
+            fitPanel() {
+                const panel = this.$refs.panel;
+                panel.style.translate = '';
+                const rect = panel.getBoundingClientRect();
+                const offset = Math.max(8 - rect.left, Math.min(0, document.documentElement.clientWidth - rect.right - 8));
+                panel.style.translate = offset + 'px 0';
             },
             close() {
                 this.open = false;
@@ -112,7 +120,10 @@ window.viEscapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (charac
                     this.active = true;
                     dialogs.push(id);
                     document.body.classList.add('vi-dialog-open');
-                    this.$nextTick(() => this.$refs.heading.focus());
+                    this.$nextTick(() => {
+                        this.$root.scrollTop = 0;
+                        this.$refs.heading.focus({ preventScroll: true });
+                    });
                 } else if (!open && this.active) {
                     dialogs.splice(dialogs.indexOf(id), 1);
                     if (!dialogs.length) document.body.classList.remove('vi-dialog-open');
@@ -150,11 +161,65 @@ window.viEscapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (charac
     });
 
     document.addEventListener('error', (event) => {
-        if (event.target.matches?.('img[data-avatar]')) event.target.hidden = true;
+        if (event.target.matches?.('img[data-avatar], img.site-brand-mark')) event.target.hidden = true;
     }, true);
 
     document.addEventListener('DOMContentLoaded', () => {
-        document.querySelectorAll('img[data-avatar]').forEach((image) => {
+        const profileNav = document.querySelector('.profile-nav');
+        if (profileNav) {
+            const links = [...profileNav.querySelectorAll('a')];
+            const sections = links.map(link => document.getElementById(link.hash.slice(1)));
+            const markSection = () => {
+                const bottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+                let current = 0;
+                sections.forEach((section, index) => {
+                    if (section.getBoundingClientRect().top <= 90) current = index;
+                });
+                if (bottom) {
+                    const target = sections.findIndex(section => '#' + section.id === location.hash);
+                    if (target >= 0 && sections[target].getBoundingClientRect().top >= 0) current = target;
+                    else if (window.scrollY > 0) current = sections.length - 1;
+                }
+                links.forEach((link, index) => {
+                    if (index === current) link.setAttribute('aria-current', 'location');
+                    else link.removeAttribute('aria-current');
+                });
+            };
+            window.addEventListener('scroll', markSection, { passive: true });
+            window.addEventListener('resize', markSection);
+            window.addEventListener('hashchange', markSection);
+            markSection();
+        }
+        document.querySelectorAll('.auth-panel input[type=password], #profile-security input[type=password], #admin-password').forEach(input => {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'password-control';
+            const toggle = document.createElement('button');
+            toggle.type = 'button';
+            toggle.className = 'password-toggle';
+            toggle.setAttribute('aria-controls', input.id);
+            const label = input.labels[0]?.textContent.trim() || '密码';
+            const icon = document.createElement('i');
+            icon.setAttribute('aria-hidden', 'true');
+            toggle.append(icon);
+            const setVisible = visible => {
+                input.type = visible ? 'text' : 'password';
+                toggle.setAttribute('aria-label', (visible ? '隐藏' : '显示') + label);
+                icon.className = visible ? 'fas fa-eye-slash' : 'fas fa-eye';
+            };
+            setVisible(false);
+            toggle.addEventListener('click', () => setVisible(input.type === 'password'));
+            input.before(wrapper);
+            wrapper.append(input, toggle);
+            input.form.addEventListener('submit', () => setVisible(false));
+        });
+        const invalid = document.querySelector('.auth-panel input[aria-invalid=true]');
+        invalid?.focus();
+        document.querySelectorAll('.auth-panel form').forEach(form => {
+            form.addEventListener('submit', () => {
+                form.querySelector('button[type=submit]').disabled = true;
+            });
+        });
+        document.querySelectorAll('img[data-avatar], img.site-brand-mark').forEach((image) => {
             if (image.complete && !image.naturalWidth) image.hidden = true;
         });
         if (window.Swal) {
@@ -171,6 +236,14 @@ window.viEscapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (charac
         }
         if (window.toastr) {
             toastr.options.escapeHtml = true;
+            toastr.options.closeButton = true;
+            toastr.options.closeHtml = '<button type="button" aria-label="关闭通知">×</button>';
+            toastr.options.preventDuplicates = true;
+        }
+    });
+    window.addEventListener('pageshow', event => {
+        if (event.persisted) {
+            document.querySelectorAll('.auth-panel button[type=submit]').forEach(button => { button.disabled = false; });
         }
     });
 })();

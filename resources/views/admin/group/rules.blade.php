@@ -1,4 +1,4 @@
-<x-modal id="rules-modal" title="角色组权限">
+<x-modal id="rules-modal" title="路径与文件命名规则">
     <div id="modal-content">
         <table class="min-w-full divide-y divide-gray-200">
             <thead class="bg-gray-50">

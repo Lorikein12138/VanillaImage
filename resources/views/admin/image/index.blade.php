@@ -1,18 +1,27 @@
 @section('title', '图片管理')
 
+@include('admin.workspace')
+
 <x-app-layout>
-    <div class="p-2">
-        <form class="w-full flex items-center justify-center py-3 md:py-5 lg:py-7" action="{{ route('admin.images') }}" method="get">
-            <div class="w-full md:w-[70%] lg:w-[60%] flex flex-col">
-                <input class="px-4 py-2 text-md rounded-md bg-white" name="keywords" aria-label="搜索图片" placeholder="输入关键字回车搜索..." value="{{ request('keywords') }}" />
-                <div class="w-full flex justify-end">
-                    <button type="button" id="grammar" class="header-button">高级搜索语法</button>
-                </div>
-            </div>
+    <div class="admin-workspace admin-list">
+        <form id="search-form" role="search" class="admin-searchbar" action="{{ route('admin.images') }}" method="get">
+            <input type="search" name="keywords" aria-label="搜索图片" placeholder="文件名或高级搜索语法" value="{{ request('keywords') }}" />
+            <button type="submit" class="vi-button vi-button-secondary"><i class="fas fa-search" aria-hidden="true"></i>搜索</button>
+            <button type="button" id="grammar" class="header-button">高级搜索语法</button>
+            @if(request()->filled('keywords'))
+                <a class="header-button" href="{{ route('admin.images') }}">重置</a>
+            @endif
         </form>
+        <nav class="admin-filters" aria-label="图片快速筛选">
+            @foreach(['' => '全部', 'is:public' => '公开', 'is:private' => '私有', 'is:guest' => '游客上传', 'is:unhealthy' => '违规'] as $query => $filter)
+                <a href="{{ route('admin.images', $query ? ['keywords' => $query] : []) }}"
+                   @if((string) request('keywords') === $query) aria-current="page" @endif>{{ $filter }}</a>
+            @endforeach
+        </nav>
+        <p class="admin-count">共 {{ $images->total() }} 张图片</p>
 
         @if($images->isNotEmpty())
-            <div class="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-8 gap-2">
+            <div class="admin-image-grid">
                 @foreach($images as $image)
                 <div data-json='{{ $image->toJson() }}' class="item admin-image-card">
                     <div class="flex absolute top-1 left-1 z-[1] space-x-1">
@@ -23,18 +32,19 @@
                             <span class="bg-white rounded-md text-sm px-1 py-0">Gif</span>
                         @endif
                     </div>
-                    <button type="button" class="admin-image-open" aria-label="查看 {{ $image->filename }}"><img class="w-full h-36 object-cover" src="{{ $image->thumb_url }}" alt="" loading="lazy"></button>
+                    <button type="button" class="admin-image-open" aria-label="查看 {{ $image->origin_name }}"><img class="w-full h-36 object-cover" src="{{ $image->thumb_url }}" alt="" loading="lazy"></button>
 
                     <div class="admin-image-actions">
-                        <button type="button" data-id="{{ $image->id }}" class="delete icon-button" aria-label="删除图片"><i class="fas fa-trash" aria-hidden="true"></i></button>
+                        <button type="button" data-id="{{ $image->id }}" data-delete-url="{{ route('admin.image.delete', ['id' => $image->id]) }}" class="delete icon-button" aria-label="删除图片 {{ $image->origin_name }}"><i class="fas fa-trash" aria-hidden="true"></i></button>
                     </div>
 
-                    <div class="p-2 bg-white w-full flex items-center">
+                    <p class="admin-filename" title="{{ $image->origin_name }}">{{ $image->origin_name }}</p>
+                    <div class="admin-uploader">
                         @if($image->user)
                             <button type="button" class="item-user flex items-center">
                                 <x-avatar :url="$image->user->avatar" />
                                 <span class="ml-2 truncate group-hover:text-blue-500">{{ $image->user->name }}</span>
-                            </div>
+                            </button>
                         @else
                             <div class="w-6 h-6 rounded-full overflow-hidden">
                                 <x-default-avatar/>
@@ -49,7 +59,7 @@
                 {{ $images->links() }}
             </div>
         @else
-            <x-no-data message="这里还是空的～" />
+            <x-no-data message="没有找到图片" />
         @endif
     </div>
 
@@ -60,7 +70,7 @@
     <script type="text/html" id="image-tpl">
         <div class="w-full mt-4">
             <div class="w-full mb-4 rounded-sm overflow-hidden flex items-center justify-center">
-                <a class="w-full" href="__url__" target="_blank">
+                <a class="w-full" href="__url__" target="_blank" rel="noopener noreferrer">
                     <img src="__url__" alt="__name__" class="w-full object-center object-cover">
                 </a>
             </div>
@@ -163,15 +173,13 @@
                 </dl>
             </div>
 
-            <a href="javascript:void(0)" data-id="__id__" class="delete inline-flex justify-center py-1 px-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 float-right bg-red-500">
-                删除
-            </a>
+            <button type="button" data-id="__id__" class="delete vi-button vi-button-secondary">删除图片</button>
         </div>
     </script>
 
     <script type="text/html" id="user-tpl">
         <div class="flex w-full items-center justify-center py-4">
-            <img class="rounded-full h-24 w-24" src="__avatar__">
+            <x-avatar url="__avatar__" />
         </div>
         <div class="relative rounded-md bg-white mb-8 overflow-hidden">
             <dl>
@@ -232,8 +240,8 @@
     </script>
 
     <script type="text/html" id="search-grammar-tpl">
-        <p class="text-gray-600">默认输入关键字搜索会根据图片的别名、原始名称进行匹配，你也可以使用下面的搜索语法进行高级搜索，并可以以任意组合使用这些搜索限定符来缩小结果范围。例如查找用户名为张三，邮箱为 a@qq.com 且图片拓展名为 jpg 的所有图片：</p>
-        <p class="text-gray-600 mb-2"><b>name:张三 email:a@qq.com extension:jpg</b></p>
+        <p class="text-gray-600">关键词会匹配原始文件名和别名。多个筛选条件用空格分隔，例如</p>
+        <p class="text-gray-600 mb-2"><b>name:张三 extension:jpg</b></p>
         <table class="min-w-full divide-y divide-gray-200">
             <thead class="bg-gray-50">
             <tr>
@@ -322,30 +330,6 @@
         <script>
             let modal = Alpine.store('modal');
 
-            function del(id) {
-                Swal.fire({
-                    title: `确认删除该图片吗?`,
-                    text: "记录与物理文件将会一起删除。",
-                    icon: 'warning',
-                    showCancelButton: true,
-                    confirmButtonText: '确认删除',
-                }).then((result) => {
-                    if (result.isConfirmed) {
-                        axios.delete(`/admin/images/${id}`).then(response => {
-                            if (response.data.status) {
-                                modal.close('content-modal')
-                                toastr.success(response.data.message);
-                                setTimeout(function () {
-                                    history.go(0);
-                                }, 1000);
-                            } else {
-                                toastr.error(response.data.message);
-                            }
-                        });
-                    }
-                });
-            }
-
             $('#grammar').click(function () {
                 $('#content-modal-title').text('高级搜索语法');
                 $('#modal-content').html($('#search-grammar-tpl').html());
@@ -376,9 +360,9 @@
                     .replace(/__permission__/g, image.permission === {{ \App\Enums\ImagePermission::Public }} ? '<i class="fas fa-eye text-red-500"></i> 公开' : '<i class="fas fa-eye-slash text-green-500"></i> 私有')
                     .replace(/__is_unhealthy__/g, image.is_unhealthy ? '<span class="text-red-500"><i class="fas fa-exclamation-triangle"></i> 是</span>' : '否')
                     .replace(/__uploaded_ip__/g, () => window.viEscapeHtml(image.uploaded_ip))
-                    .replace(/__created_at__/g, () => window.viEscapeHtml(image.created_at));
+                    .replace(/__created_at__/g, () => window.viAdminDate(image.created_at));
 
-                $('#modal-content').html(html);
+                $('#modal-content').html(html).find('.delete').attr('data-delete-url', $(this).closest('.item').find('.delete').attr('data-delete-url'));
 
                 modal.open('content-modal')
             });
@@ -397,21 +381,12 @@
                     .replace(/__album_num__/g, user.album_num)
                     .replace(/__registered_ip__/g, () => window.viEscapeHtml(user.registered_ip || '-'))
                     .replace(/__status__/g, user.status === 1 ? '<span class="text-green-500">正常</span>' : '<span class="text-red-500">冻结</span>')
-                    .replace(/__email_verified_at__/g, () => window.viEscapeHtml(user.email_verified_at || '-'))
-                    .replace(/__created_at__/g, () => window.viEscapeHtml(user.created_at));
+                    .replace(/__email_verified_at__/g, () => window.viAdminDate(user.email_verified_at))
+                    .replace(/__created_at__/g, () => window.viAdminDate(user.created_at));
 
                 $('#modal-content').html(html);
 
                 modal.open('content-modal')
-            });
-
-            $('.item .delete').click(function (e) {
-                e.stopPropagation();
-                del($(this).data('id'));
-            });
-
-            $('#modal-content').on('click', '.delete', function (e) {
-                del($(this).data('id'));
             });
 
         </script>

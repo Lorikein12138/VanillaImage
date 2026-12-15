@@ -9,9 +9,10 @@
     <table width="100%" role="presentation" style="background:#f7f4ed">
         <tr><td align="center" style="padding:24px 12px">
             <table role="presentation" style="width:100%;max-width:570px;background:#fffcf7;border:1px solid #ded5c8;border-radius:12px">
-                <tr><td style="padding:24px">
-                    <h1 style="margin:0 0 16px;font:600 26px Georgia,serif">测试邮件</h1>
-                    <p style="margin:0">您好，这是一封来自 {{ \App\Utils::config(\App\Enums\ConfigKey::AppName) }} 的测试邮件，当您看到这封邮件后，说明邮件配置正确。如果不是您本人操作，请忽略。</p>
+                <tr><td style="padding:24px;overflow-wrap:anywhere">
+                    <h1 style="margin:0 0 16px;font:600 26px Georgia,serif">邮件投递成功</h1>
+                    <p style="margin:0">{{ \App\Utils::config(\App\Enums\ConfigKey::AppName) }} 已成功发送测试邮件。</p>
+                    <p style="margin:14px 0 0;color:#62594e;font-size:14px">如果你没有发起这次测试，可以忽略此邮件。</p>
                 </td></tr>
             </table>
         </td></tr>

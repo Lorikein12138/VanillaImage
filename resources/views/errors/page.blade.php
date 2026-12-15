@@ -23,12 +23,17 @@
     @include('layouts.assets')
 </head>
 <body>
-    <main class="auth-shell">
+    <main class="auth-shell error-shell">
         <section class="auth-panel error-page">
             <p class="error-code">{{ $status }}</p>
             <h1>{{ $title }}</h1>
             <p>{{ $description }}</p>
-            <a class="vi-button" href="{{ url('/') }}">返回首页</a>
+            <div class="error-actions">
+                @if($status === 401 || $status === 419)
+                    <a class="vi-button" href="{{ url('/login') }}">重新登录</a>
+                @endif
+                <a class="vi-button {{ in_array($status, [401, 419]) ? 'vi-button-secondary' : '' }}" href="{{ url('/') }}">返回首页</a>
+            </div>
         </section>
     </main>
 </body>

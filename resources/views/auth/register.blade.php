@@ -11,7 +11,7 @@
 
             <!-- Name -->
             <div>
-                <x-label for="name" :value="__('Name')" />
+                <x-label for="name" value="昵称" />
 
                 <x-input id="name" class="block mt-1 w-full" type="text" name="name" :value="old('name')" autocomplete="nickname" required autofocus
                          :aria-invalid="$errors->has('name') ? 'true' : null" :aria-describedby="$errors->has('name') ? 'name-error' : null" />
@@ -20,7 +20,7 @@
 
             <!-- Email Address -->
             <div class="mt-4">
-                <x-label for="email" :value="__('Email')" />
+                <x-label for="email" value="邮箱" />
 
                 <x-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email')" autocomplete="email" required
                          :aria-invalid="$errors->has('email') ? 'true' : null" :aria-describedby="$errors->has('email') ? 'email-error' : null" />
@@ -51,14 +51,9 @@
                 <x-field-error name="password_confirmation" />
             </div>
 
-            <div class="flex items-center justify-end mt-4">
-                <a class="underline text-sm text-gray-600 hover:text-gray-900" href="{{ route('login') }}">
-                    {{ __('Already registered?') }}
-                </a>
-
-                <x-button class="ml-4">
-                    {{ __('Register') }}
-                </x-button>
+            <div class="auth-actions">
+                <x-button>{{ __('Register') }}</x-button>
+                <div class="auth-links"><a href="{{ route('login') }}">已有账号？登录</a></div>
             </div>
         </form>
     </x-auth-card>

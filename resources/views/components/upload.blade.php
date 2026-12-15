@@ -17,19 +17,35 @@
 @else
     <section id="{{ $id }}" class="upload-workspace" aria-labelledby="{{ $id }}-heading" data-upload-workspace="{{ $embedded ? 'embedded' : 'standalone' }}">
         <div class="upload-heading">
-            <div>
-                <h1 id="{{ $id }}-heading">上传</h1>
-                <p>{{ \App\Models\Image::query()->count() }} 张图片已托管</p>
-            </div>
+            <h1 id="{{ $id }}-heading">上传</h1>
+            <p>已托管 <span data-upload-total>{{ \App\Models\Image::query()->count() }}</span> 张图片</p>
         </div>
 @endif
     <div class="upload-panel">
         <input type="file" data-upload-picker name="file" hidden accept="{{ implode(',', array_map(fn ($ext) => '.'.$ext, $suffixes)) }}" multiple>
-        <div data-upload-drop class="upload-drop">
-            <button class="vi-button" type="button" data-upload-choose><i class="fas fa-plus" aria-hidden="true"></i> 选择图片</button>
-            <p data-upload-drop-hint hidden>也可拖放图片到这里</p>
-            <p data-upload-paste-hint hidden>支持粘贴剪贴板中的图片</p>
-        </div>
+        @if($embedded)
+            <div data-upload-drop class="upload-drop">
+                <button class="vi-button" type="button" data-upload-choose><i class="fas fa-plus" aria-hidden="true"></i> 选择图片</button>
+                <p data-upload-drop-hint hidden>也可拖放图片到这里</p>
+                <p data-upload-paste-hint hidden>支持粘贴剪贴板中的图片</p>
+            </div>
+        @else
+            <button type="button" data-upload-drop data-upload-choose class="upload-drop"
+                    aria-labelledby="{{ $id }}-choose-label" aria-describedby="{{ $id }}-hints">
+                <span class="upload-illustration" aria-hidden="true">
+                    <i class="fas fa-image"></i>
+                    <i class="fas fa-arrow-up"></i>
+                </span>
+                <span class="upload-drop-title" data-upload-drop-hint hidden>拖放图片到这里</span>
+                <span class="vi-button">
+                    <i class="fas fa-plus" aria-hidden="true"></i>
+                    <span id="{{ $id }}-choose-label" data-upload-choose-label>选择图片</span>
+                </span>
+                <span class="upload-hints" id="{{ $id }}-hints">
+                    <span data-upload-paste-hint hidden>或按 <kbd data-upload-modifier>Ctrl</kbd> <kbd>V</kbd> 粘贴图片</span>
+                </span>
+            </button>
+        @endif
         <div class="upload-limits">
             <span>支持 {{ implode('、', array_map('strtoupper', $suffixes)) }}</span>
             <span>单张最大 {{ \App\Utils::formatSize($maxSize) }} · 同时上传 {{ $concurrency }} 张</span>
@@ -50,8 +66,8 @@
         <div class="upload-section-heading">
             <h2 id="{{ $id }}-results-title">图片链接</h2>
             <div class="upload-actions">
-                <button type="button" class="vi-button vi-button-secondary" data-upload-clear-results>清除</button>
-                <button type="button" class="vi-button" data-upload-copy="url">复制全部直链</button>
+                <button type="button" class="vi-button vi-button-secondary" data-upload-clear-results>{{ $embedded ? '清除' : '清空链接' }}</button>
+                <button type="button" class="vi-button" data-upload-copy="{{ $embedded ? 'url' : 'format' }}">复制全部直链</button>
             </div>
         </div>
         <p class="upload-feedback" data-upload-copy-feedback role="status"></p>
@@ -62,7 +78,9 @@
                         data-tab-name="{{ $format }}">{{ $label }}</button>
             @endforeach
         </div>
-        <button type="button" class="vi-button vi-button-secondary upload-format-copy" data-upload-copy="format" hidden>复制当前格式</button>
+        @if($embedded)
+            <button type="button" class="vi-button vi-button-secondary upload-format-copy" data-upload-copy="format" hidden>复制当前格式</button>
+        @endif
         <div data-upload-links>
             @foreach($formats as $format => $label)
                 <div data-tab="{{ $format }}" id="{{ $id }}-link-{{ $format }}" role="tabpanel"

@@ -15,3 +15,11 @@ a { color: #803822; }
 .footer { margin: 0 auto; text-align: center; color: #62594e; font-size: 13px; }
 .footer .content-cell { font-size: 13px; color: #62594e; }
 .panel { background: #f0eae0; padding: 10px 15px; }
+
+.inner-body, .footer { width: 100%; max-width: 570px; }
+.subcopy a { word-break: break-all; }
+.button { max-width: 100%; box-sizing: border-box; font-weight: bold; }
+@media only screen and (max-width: 600px) {
+    .content-cell { padding: 20px !important; }
+    .header { padding: 20px 12px !important; }
+}

@@ -1,33 +1,24 @@
 @section('title', '编辑角色组')
 
+@include('admin.workspace')
+
 <x-app-layout>
-    <div class="my-6 md:my-9">
+    <div class="admin-workspace admin-editor">
+        <a class="admin-back" href="{{ route('admin.groups') }}"><i class="fas fa-arrow-left" aria-hidden="true"></i>角色组管理</a>
         @include('admin.group.tips')
 
         <div class="mt-5 md:mt-0 md:col-span-2">
-            <ul id="tabs" class="vi-page-tabs" aria-label="角色组配置">
-                <li class="group">
-                    <a data-target="basic" href="javascript:void(0)" class="block rounded-t-lg px-3 py-2 bg-white group-hover:bg-white">常规配置</a>
-                </li>
-                <li class="group">
-                    <a data-target="review" href="javascript:void(0)" class="block rounded-t-lg px-3 py-2 bg-gray-200 group-hover:bg-white">图片审核</a>
-                </li>
-                <li class="group">
-                    <a data-target="protection" href="javascript:void(0)" class="block rounded-t-lg px-3 py-2 bg-gray-200 group-hover:bg-white">原图保护</a>
-                </li>
-                <li class="group">
-                    <a data-target="watermark" href="javascript:void(0)" class="block rounded-t-lg px-3 py-2 bg-gray-200 group-hover:bg-white">水印配置</a>
-                </li>
-            </ul>
-            <form action="{{ route('admin.group.update', ['id' => $group->id]) }}" method="POST">
+            @include('admin.group.tabs')
+            <form data-admin-method="put" action="{{ route('admin.group.update', ['id' => $group->id]) }}" method="POST">
                 <div class="overflow-hidden rounded-md rounded-l-none shadow-custom">
                     <div class="px-4 py-5 bg-white sm:p-6">
-                        <div data-tab="basic" class="grid grid-cols-6 gap-6">
+                        <div data-tab="basic" id="panel-basic" role="tabpanel" aria-labelledby="tab-basic" class="grid grid-cols-6 gap-6">
                             <div class="col-span-6">
                                 <label for="name" class="block text-sm font-medium text-gray-700"><span class="text-red-600">*</span>组名称</label>
                                 <x-input type="text" name="name" id="name" autocomplete="name" placeholder="请输入组名称" value="{{ $group->name }}" />
                             </div>
 
+                            <h2 class="admin-subheading col-span-6">上传限额</h2>
                             <div class="col-span-6">
                                 <label for="maximum_file_size" class="block text-sm font-medium text-gray-700"><span class="text-red-600">*</span>最大文件大小(KB)</label>
                                 <x-input type="number" name="configs[maximum_file_size]" id="maximum_file_size" placeholder="请输入上传文件的最大限制，单位kb" value="{{ $group->configs->get('maximum_file_size') }}" />
@@ -63,10 +54,11 @@
                                 <x-input type="number" name="configs[limit_per_month]" id="limit_per_month" placeholder="请输入每月可以上传的图片数量" value="{{ $group->configs->get('limit_per_month') }}" />
                             </div>
 
+                            <h2 class="admin-subheading col-span-6">命名与转换</h2>
                             <div class="col-span-6 sm:col-span-3">
                                 <label for="path_naming_rule" class="block text-sm font-medium text-gray-700">路径命名规则</label>
                                 <x-input type="text" name="configs[path_naming_rule]" id="path_naming_rule" placeholder="请输入路径命名规则" value="{{ $group->configs->get('path_naming_rule') }}" />
-                                <a href="javascript:void(0)" class="mt-1 text-sm text-indigo-600" id="rename-rules"><i class="fas fa-pencil-alt text-xs"></i> 命名规则对照表</a>
+                                <button type="button" class="admin-help" id="rename-rules">查看命名规则</button>
                                 @include('admin.group.rules')
                             </div>
 
@@ -90,6 +82,7 @@
                                 </x-select>
                             </div>
 
+                            <h2 class="admin-subheading col-span-6">角色与文件类型</h2>
                             <div class="col-span-6">
                                 <x-fieldset title="是否默认" faq="设置默认后，新用户注册以后将会属于该默认角色组，且默认组只能有一个。">
                                     <x-switch id="is_default" name="is_default" aria-label="设为默认角色组" value="1" :checked="(bool)$group->is_default"></x-switch>
@@ -113,7 +106,7 @@
                             </div>
                         </div>
 
-                        <div data-tab="review" class="hidden grid grid-cols-6 gap-6">
+                        <div data-tab="review" id="panel-review" role="tabpanel" aria-labelledby="tab-review" class="grid grid-cols-6 gap-6" hidden>
                             <div class="col-span-6 mb-4">
                                 <x-fieldset title="图片审核" faq="设置上传是否需要应用第三方审查，违规的图片会被标记为不健康的图片，或直接被删除。">
                                     <x-switch id="configs[is_enable_scan]" name="configs[is_enable_scan]" aria-label="启用图片审核" value="1" :checked="(bool)$group->configs->get('is_enable_scan')"></x-switch>
@@ -199,7 +192,7 @@
                             </div>
                         </div>
 
-                        <div data-tab="protection" class="hidden grid grid-cols-6 gap-6">
+                        <div data-tab="protection" id="panel-protection" role="tabpanel" aria-labelledby="tab-protection" class="grid grid-cols-6 gap-6" hidden>
                             <div class="col-span-6 mb-4">
                                 <x-fieldset title="原图保护" faq="设置该角色组下的用户上传的图片是否应用原图保护功能，开启后图片<b>不返回直链</b>">
                                     <x-switch id="configs[is_enable_original_protection]" name="configs[is_enable_original_protection]" aria-label="启用原图保护" value="1" :checked="(bool)$group->configs->get('is_enable_original_protection')"></x-switch>
@@ -211,12 +204,10 @@
                                 <x-input type="number" name="configs[image_cache_ttl]" id="configs[image_cache_ttl]" placeholder="请输入受保护图片的缓存时间，不填或填0表示不缓存" value="{{ $group->configs->get('image_cache_ttl') }}" />
                             </div>
 
-                            <a href="javascript:void(0)" id="clear-cache" class="text-sm text-red-500">
-                                <i class="fas fa-trash text-xs"></i> <span>清除缓存</span>
-                            </a>
+                            <button type="button" id="clear-cache" data-url="{{ route('admin.group.cache.clear', ['id' => $group->id]) }}" class="vi-button vi-button-secondary">清除缓存</button>
                         </div>
 
-                        <div data-tab="watermark" class="hidden grid grid-cols-6 gap-6">
+                        <div data-tab="watermark" id="panel-watermark" role="tabpanel" aria-labelledby="tab-watermark" class="grid grid-cols-6 gap-6" hidden>
                             <p class="mb-3 text-red-600 text-sm"><i class="fas fa-exclamation"></i> 开启水印功能前请注意考虑图片版权问题。</p>
                             <div class="col-span-6 mb-4">
                                 <x-fieldset title="开启水印" faq="请注意，水印模式为动态生成时，仅在开启了「原图保护」功能的情况下生效。">
@@ -315,63 +306,12 @@
                             </div>
                         </div>
                     </div>
-                    <div class="px-4 py-3 bg-gray-50 text-right sm:px-6">
-                        <x-button type="button" class="bg-gray-500" onclick="history.go(-1)">取消</x-button>
+                    <div class="admin-form-actions">
+                        <a class="vi-button vi-button-secondary" href="{{ route('admin.groups') }}">取消</a>
                         <x-button>确认保存</x-button>
                     </div>
                 </div>
             </form>
         </div>
     </div>
-
-    @push('scripts')
-        <script>
-            // tabs select
-            $('[data-target]').click(function () {
-                $('[data-tab]').hide();
-                $('[data-target]').removeClass('bg-white').addClass('bg-gray-200');
-                $(`[data-tab=${$(this).data('target')}]`).show();
-                $(this).removeClass('bg-gray-200').addClass('bg-white');
-            });
-
-            // 设置选中驱动
-            let setSelected = function () {
-                $('[data-select]').each(function () {
-                    $(`[data-${$(this).data('select')}-driver=${$(this).val()}]`)[this.checked ? 'show' : 'hide']();
-                });
-            };
-
-            setSelected();
-
-            $('[data-select]').click(function () {
-                setSelected();
-            });
-
-            $('form').submit(function (e) {
-                e.preventDefault();
-                axios.put(this.action, $(this).serialize()).then(response => {
-                    if (response.data.status) {
-                        toastr.success(response.data.message);
-                    } else {
-                        toastr.error(response.data.message);
-                    }
-                });
-            });
-
-            $('#clear-cache').click(function () {
-                if ($(this).hasClass('text-red-100')) return;
-
-                $(this).removeClass('text-red-400').addClass('text-red-300').find('span').text('清除中...');
-                axios.delete('{{ route('admin.group.cache.clear', ['id' => $group->id]) }}').then(response => {
-                    $(this).removeClass('text-red-300').addClass('text-red-400').find('span').text('清除缓存');
-                    if (response.data.status) {
-                        toastr.success(response.data.message);
-                    } else {
-                        toastr.error(response.data.message);
-                    }
-                });
-            });
-        </script>
-    @endpush
-
 </x-app-layout>

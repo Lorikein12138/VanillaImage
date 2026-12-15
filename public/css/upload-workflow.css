@@ -67,3 +67,136 @@
     [data-upload-workspace] .upload-row-info { flex-basis: 35%; }
     [data-upload-workspace] .upload-actions { flex-wrap: wrap; }
 }
+
+/* The home page and the signed-in upload page share the standalone workspace. */
+.guest-page .guest-upload { padding-top: clamp(2rem, 5vw, 4rem); }
+.upload-workspace .upload-heading { align-items: baseline; margin-bottom: 1.35rem; }
+.upload-workspace .upload-heading h1 { font-size: clamp(2rem, 3.5vw, 2.75rem); }
+.upload-workspace .upload-heading p { margin: 0; font-size: .875rem; }
+.upload-workspace [data-upload-total] { color: var(--ink); font-variant-numeric: tabular-nums; }
+.upload-workspace > .upload-panel { padding: 0; border: 0; background: transparent; }
+.upload-workspace .upload-drop {
+    width: 100%;
+    min-height: clamp(19rem, 39vh, 26rem);
+    padding: 2.5rem 1rem;
+    gap: 1.25rem;
+    border: 1px dashed var(--edge);
+    border-radius: 16px;
+    background: var(--surface);
+}
+.upload-workspace .upload-drop > * { pointer-events: none; }
+.upload-workspace .upload-drop:is(:hover, :focus-visible, .is-dragging) { border-color: var(--accent); }
+.upload-workspace .upload-drop.is-dragging { background: var(--selected); }
+.upload-workspace .upload-drop:hover .vi-button { background: var(--accent-hover); }
+.upload-workspace .upload-drop .vi-button { padding-inline: 1.4rem; }
+.upload-workspace .upload-drop-title { font: 600 clamp(1.25rem, 2vw, 1.65rem)/1.35 var(--serif); }
+.upload-workspace .upload-illustration {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 4.5rem;
+    height: 3.75rem;
+    margin-block: .5rem;
+    isolation: isolate;
+    color: var(--accent);
+}
+.upload-workspace .upload-illustration::before,
+.upload-workspace .upload-illustration .fa-image {
+    position: absolute;
+    inset: 0;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+}
+.upload-workspace .upload-illustration::before {
+    content: "";
+    background: var(--selected);
+    transform: translate(-.45rem, -.2rem) rotate(-14deg);
+}
+.upload-workspace .upload-illustration .fa-image {
+    display: grid;
+    place-items: center;
+    font-size: 2.4rem;
+    background: var(--surface);
+    transform: rotate(6deg);
+}
+.upload-workspace .upload-illustration .fa-arrow-up {
+    position: absolute;
+    bottom: -.55rem;
+    right: -.7rem;
+    display: grid;
+    place-items: center;
+    width: 1.9rem;
+    height: 1.9rem;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 2px solid var(--surface);
+    color: var(--surface);
+    font-size: .8rem;
+}
+.upload-workspace .upload-hints { font-size: .875rem; color: var(--muted); }
+.upload-workspace .upload-hints:has([hidden]) { display: none; }
+.upload-workspace kbd {
+    display: inline-block;
+    min-width: 1.45rem;
+    padding: .2rem .35rem;
+    border: 1px solid var(--line);
+    border-bottom-width: 2px;
+    border-radius: 5px;
+    color: var(--ink);
+    background: var(--paper);
+    font: 500 .8125rem/1.15 var(--mono);
+}
+.upload-workspace .upload-limits { font-size: .8125rem; gap: .2rem 1.25rem; }
+.upload-workspace .upload-feedback:not(:empty) { color: var(--error); }
+.upload-workspace [data-upload-copy-feedback]:not(:empty) { color: var(--success); }
+.upload-workspace [data-upload-copy-feedback][data-error]:not(:empty) { color: var(--error); }
+.upload-workspace.has-uploads .upload-drop {
+    min-height: 0;
+    padding: 1rem;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: .75rem 1.25rem;
+}
+.upload-workspace.has-uploads .upload-illustration { display: none; }
+.upload-workspace.has-uploads .upload-drop-title { font: 500 .9375rem/1.4 var(--sans); color: var(--muted); }
+.upload-workspace.has-uploads .upload-drop .vi-button {
+    order: -1;
+    color: var(--accent-hover);
+    background: var(--selected);
+    padding-inline: 1rem;
+}
+.upload-workspace .upload-queue,
+.upload-workspace .upload-results { margin-top: 2rem; border-top: 1px solid var(--line); padding-top: 1.5rem; }
+.upload-workspace .upload-section-heading h2 { display: flex; align-items: baseline; flex-wrap: wrap; gap: .35rem .65rem; }
+.upload-workspace .upload-section-heading h2 span { margin: 0; font-size: .8125rem; }
+.upload-workspace .upload-thumbnail { width: 3.5rem; height: 3.5rem; }
+.upload-workspace .upload-row { padding-block: .85rem; }
+.upload-workspace .upload-row .icon-button,
+.upload-workspace .upload-result-row .icon-button { background: transparent; border-color: transparent; color: var(--muted); }
+.upload-workspace .upload-row .icon-button:hover,
+.upload-workspace .upload-result-row .icon-button:hover { background: var(--subtle); color: var(--ink); }
+.upload-workspace .upload-row [data-upload-copy],
+.upload-workspace .upload-row [data-operate=upload] { color: var(--accent); }
+.upload-workspace .upload-result-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: .35rem .5rem;
+    margin-top: 1rem;
+}
+.upload-workspace .upload-result-name { grid-column: 1 / -1; font-size: .875rem; font-weight: 600; overflow-wrap: anywhere; }
+.upload-workspace .upload-link-text { font: .875rem/1.6 var(--mono); background: var(--surface); border: 1px solid var(--line); }
+.upload-workspace .upload-link-tabs button { overflow-wrap: anywhere; }
+
+@media (max-width: 767px) {
+    .upload-workspace .upload-drop { min-height: 16rem; gap: 1rem; padding: 2rem 1rem; }
+    .upload-workspace .upload-heading { margin-bottom: 1rem; }
+    .upload-workspace .upload-limits { flex-direction: column-reverse; }
+    .upload-workspace.has-uploads .upload-drop { padding: .75rem; }
+    .upload-workspace .upload-section-heading { align-items: flex-start; flex-direction: column; }
+    .upload-workspace .upload-section-heading .upload-actions { width: 100%; }
+    .upload-workspace .upload-section-heading .vi-button { flex: 1 1 auto; }
+    .upload-workspace .upload-thumbnail { width: 2.875rem; height: 2.875rem; }
+    .upload-workspace .upload-row .upload-actions { margin-left: auto; }
+    .upload-workspace .upload-row .upload-row-info { flex-basis: 6rem; }
+    .upload-workspace .upload-filename { font-size: .9375rem; }
+}

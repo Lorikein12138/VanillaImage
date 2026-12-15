@@ -9,13 +9,13 @@
     </div>
     <div class="workspace-sidebar-content">
         <nav aria-label="工作台导航">
-            <div class="flex flex-col space-y-3 mb-5">
+            <div class="workspace-nav-group">
                 <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                     <x-slot name="icon"><i aria-hidden="true" class="fas fa-tachometer-alt"></i></x-slot>
                     <x-slot name="name">仪表盘</x-slot>
                 </x-nav-link>
             </div>
-            <div class="flex flex-col space-y-2 mb-5">
+            <div class="workspace-nav-group">
                 <p class="nav-group-label">我的</p>
                 <x-nav-link :href="route('upload')" :active="request()->routeIs('upload')">
                     <x-slot name="icon"><i aria-hidden="true" class="fas fa-cloud-upload-alt"></i></x-slot>
@@ -31,7 +31,7 @@
                 </x-nav-link>
             </div>
             @if(\App\Utils::config(\App\Enums\ConfigKey::IsEnableGallery) || \App\Utils::config(\App\Enums\ConfigKey::IsEnableApi))
-            <div class="flex flex-col space-y-2 mb-5">
+            <div class="workspace-nav-group">
                 <p class="nav-group-label">公共</p>
                 @if(\App\Utils::config(\App\Enums\ConfigKey::IsEnableGallery))
                 <x-nav-link :href="route('gallery')" :active="request()->routeIs('gallery')">
@@ -48,7 +48,7 @@
             </div>
             @endif
             @if(Auth::user()->is_adminer)
-            <div class="flex flex-col space-y-2 mb-5">
+            <div class="workspace-nav-group">
                 <p class="nav-group-label">系统</p>
                 <x-nav-link :href="route('admin.console')" :active="request()->is('admin/console*')">
                     <x-slot name="icon"><i aria-hidden="true" class="fas fa-terminal"></i></x-slot>
@@ -78,10 +78,10 @@
             @endif
         </nav>
 
-        <div id="capacity-progress" class="flex flex-col space-y-2 mb-5 px-5 w-full mt-10">
+        <div id="capacity-progress" class="workspace-capacity">
             <p class="text-gray-700 text-sm">容量使用</p>
             <progress aria-label="使用容量" class="w-full h-1.5" value="{{ Auth::user()->use_capacity }}" max="{{ Auth::user()->capacity }}"></progress>
-            <p class="text-gray-700 text-sm truncate">
+            <p class="text-gray-700 text-sm">
                 <span class="used">{{ \App\Utils::formatSize(Auth::user()->use_capacity * 1024) }}</span>
                 /
                 <span class="total">{{ \App\Utils::formatSize(Auth::user()->capacity * 1024) }}</span>

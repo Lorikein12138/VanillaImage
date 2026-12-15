@@ -4,7 +4,7 @@
     <x-auth-card title="找回密码">
 
         <div class="mb-4 text-sm text-gray-600">
-            {{ __('Forgot your password? No problem. Just let us know your email address and we will email you a password reset link that will allow you to choose a new one.') }}
+            输入账号邮箱，我们会发送密码重置链接。
         </div>
 
         <!-- Session Status -->
@@ -18,17 +18,16 @@
 
             <!-- Email Address -->
             <div>
-                <x-label for="email" :value="__('Email')" />
+                <x-label for="email" value="邮箱" />
 
                 <x-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email')" autocomplete="email" required autofocus
                          :aria-invalid="$errors->has('email') ? 'true' : null" :aria-describedby="$errors->has('email') ? 'email-error' : null" />
                 <x-field-error name="email" />
             </div>
 
-            <div class="flex items-center justify-end mt-4">
-                <x-button>
-                    {{ __('Email Password Reset Link') }}
-                </x-button>
+            <div class="auth-actions">
+                <x-button>发送重置链接</x-button>
+                <div class="auth-links"><a href="{{ route('login') }}">返回登录</a></div>
             </div>
         </form>
     </x-auth-card>

@@ -4,10 +4,20 @@
     <link rel="stylesheet" href="{{ asset('css/markdown-css/github-markdown-light.css') }}">
 @endpush
 
+@include('admin.workspace')
+
 <x-app-layout>
-    <div class="my-6 md:my-9">
-        <h2 class="section-title">通用</h2>
-        <form data-system-settings action="{{ route('admin.settings.save') }}">
+    <div class="admin-workspace admin-setting">
+        <nav class="admin-sections" aria-label="系统设置分区">
+            <a href="#site-general">站点信息</a>
+            <a href="#site-branding">网站标识</a>
+            <a href="#site-controls">访问控制</a>
+            <a href="#site-users">新用户</a>
+            <a href="#site-mail">邮件配置</a>
+            <a href="#site-update">容器更新</a>
+        </nav>
+        <h2 class="section-title" tabindex="-1" id="site-general">站点信息</h2>
+        <form method="post" data-system-settings data-admin-method="put" action="{{ route('admin.settings.save') }}">
             <div class="relative p-4 rounded-md bg-white mb-8 space-y-4 shadow-custom">
                 <div>
                     <label for="app_name" class="block text-sm font-medium text-gray-700"><span class="text-red-600">*</span>应用名称</label>
@@ -37,7 +47,7 @@
         </form>
 
         @inject('branding', 'App\Services\SiteBranding')
-        <h2 class="section-title" id="site-branding">网站标识</h2>
+        <h2 class="section-title" tabindex="-1" id="site-branding">网站标识</h2>
         <div class="p-4 rounded-md bg-white mb-8 shadow-custom space-y-4">
             @if(session('branding-status'))
                 <p class="vi-message vi-message-success" role="status">{{ session('branding-status') }}</p>
@@ -48,15 +58,20 @@
                     @php($current = $branding->url($kind))
                     <section class="min-w-0 space-y-3" aria-labelledby="branding-{{ $kind }}-title">
                         <div class="flex items-center space-x-3">
-                            <img class="site-brand-mark" src="{{ $current }}" width="34" height="34" alt="">
+                            <img class="site-brand-mark" src="{{ $current }}" width="34" height="34" alt="" hidden>
                             <h3 class="font-semibold" id="branding-{{ $kind }}-title">{{ $label }}</h3>
                         </div>
                         <form action="{{ route('admin.settings.branding.save', $kind) }}" method="post" enctype="multipart/form-data" class="space-y-3">
                             @csrf
-                            <label class="block text-sm font-medium" for="branding-{{ $kind }}">选择{{ $label }}</label>
-                            <input type="file" class="block w-full text-sm" id="branding-{{ $kind }}" name="image" required
-                                   accept="image/png,image/jpeg,image/webp{{ $kind === 'favicon' ? ',.ico' : '' }}"
-                                   aria-describedby="branding-{{ $kind }}-hint{{ $errors->getBag($kind)->has('image') ? ' branding-'.$kind.'-error' : '' }}">
+                            <div class="admin-file">
+                                <label class="vi-button vi-button-secondary" for="branding-{{ $kind }}">
+                                    选择文件<span class="sr-only">（{{ $label }}）</span>
+                                    <input type="file" id="branding-{{ $kind }}" name="image" required
+                                           accept="image/png,image/jpeg,image/webp{{ $kind === 'favicon' ? ',.ico' : '' }}"
+                                           aria-describedby="branding-{{ $kind }}-hint{{ $errors->getBag($kind)->has('image') ? ' branding-'.$kind.'-error' : '' }}">
+                                </label>
+                                <span role="status">未选择文件</span>
+                            </div>
                             <p class="text-sm text-gray-600" id="branding-{{ $kind }}-hint">
                                 PNG、JPEG、WebP{{ $kind === 'favicon' ? ' 或 ICO' : '' }}，最大 512 KB，宽高均不超过 2048 像素。
                             </p>
@@ -66,7 +81,7 @@
                             <x-button type="submit">上传{{ $kind === 'logo' ? ' Logo' : '图标' }}</x-button>
                         </form>
                         @if($current !== asset('favicon.ico'))
-                            <form action="{{ route('admin.settings.branding.reset', $kind) }}" method="post">
+                            <form action="{{ route('admin.settings.branding.reset', $kind) }}" method="post" data-reset-brand="{{ $label }}">
                                 @csrf
                                 @method('DELETE')
                                 <button class="vi-button vi-button-secondary" type="submit">恢复默认{{ $kind === 'logo' ? ' Logo' : '图标' }}</button>
@@ -77,8 +92,8 @@
             </div>
         </div>
 
-        <h2 class="section-title">控制</h2>
-        <form data-system-settings action="{{ route('admin.settings.save') }}">
+        <h2 class="section-title" tabindex="-1" id="site-controls">访问控制</h2>
+        <form method="post" data-system-settings data-admin-method="put" action="{{ route('admin.settings.save') }}">
             <div class="relative p-4 rounded-md bg-white mb-8 space-y-4 shadow-custom">
                 <x-fieldset title="是否启用注册" faq="启用或关闭系统注册功能">
                     <x-switch name="is_enable_registration" aria-label="启用注册" value="1" :checked="(bool) $configs->get('is_enable_registration')" />
@@ -101,8 +116,8 @@
             </div>
         </form>
 
-        <h2 class="section-title">用户</h2>
-        <form data-system-settings action="{{ route('admin.settings.save') }}">
+        <h2 class="section-title" tabindex="-1" id="site-users">新用户</h2>
+        <form method="post" data-system-settings data-admin-method="put" action="{{ route('admin.settings.save') }}">
             <div class="relative p-4 rounded-md bg-white mb-8 space-y-4 shadow-custom">
                 <div>
                     <label for="user_initial_capacity" class="block text-sm font-medium text-gray-700">用户初始容量(kb)</label>
@@ -115,14 +130,14 @@
             </div>
         </form>
 
-        <h2 class="section-title">邮件配置</h2>
+        <h2 class="section-title" tabindex="-1" id="site-mail">邮件配置</h2>
         <div class="relative p-4 rounded-md bg-white mb-8 space-y-4 shadow-custom">
             <x-fieldset title="发信驱动">
                 <x-fieldset-radio id="mail[default]" name="mail[default]" data-select="mailer" value="smtp" checked>SMTP</x-fieldset-radio>
             </x-fieldset>
 
-            <div class="mb-4 hidden" data-mailer-driver="smtp">
-                <form data-system-settings action="{{ route('admin.settings.save') }}" class="space-y-4">
+            <div class="mb-4" data-mailer-driver="smtp">
+                <form method="post" data-system-settings data-admin-method="put" action="{{ route('admin.settings.save') }}" class="space-y-4">
                     <div>
                         <label for="mail[mailers][smtp][host]" class="block text-sm font-medium text-gray-700"><span class="text-red-600">*</span>主机地址</label>
                         <x-input type="text" name="mail[mailers][smtp][host]" id="mail[mailers][smtp][host]" value="{{ $configs['mail']['mailers']['smtp']['host'] ?? '' }}" placeholder="请输入 SMTP 主机地址"/>
@@ -148,11 +163,11 @@
                         <x-input type="number" name="mail[mailers][smtp][timeout]" id="mail[mailers][smtp][timeout]" value="{{ $configs['mail']['mailers']['smtp']['timeout'] ?? 10 }}" placeholder="请输入连接超时时间(秒)"/>
                     </div>
                     <div>
-                        <label for="mail[mailers][smtp][from_address]" class="block text-sm font-medium text-gray-700">发件人地址</label>
+                        <label for="mail[from][address]" class="block text-sm font-medium text-gray-700">发件人地址</label>
                         <x-input type="email" name="mail[from][address]" id="mail[from][address]" value="{{ $configs['mail']['from']['address'] ?? '' }}" placeholder="请输入发件人邮箱地址"/>
                     </div>
                     <div>
-                        <label for="mail[mailers][smtp][from_name]" class="block text-sm font-medium text-gray-700">发件人名称</label>
+                        <label for="mail[from][name]" class="block text-sm font-medium text-gray-700">发件人名称</label>
                         <x-input type="text" name="mail[from][name]" id="mail[from][name]" value="{{ $configs['mail']['from']['name'] ?? '' }}" placeholder="请输入发件人名称"/>
                     </div>
 
@@ -160,14 +175,14 @@
                     <input type="hidden" name="mail[mailers][smtp][transport]" value="smtp">
 
                     <div class="text-right">
-                        <x-button type="button" id="mail-test" class="bg-yellow-500">测试</x-button>
+                        <x-button type="button" id="mail-test" class="vi-button-secondary">发送测试邮件</x-button>
                         <x-button type="submit">保存更改</x-button>
                     </div>
                 </form>
             </div>
         </div>
 
-        <h2 class="section-title">容器更新</h2>
+        <h2 class="section-title" tabindex="-1" id="site-update">容器更新</h2>
         <div class="relative p-4 rounded-md bg-white mb-8 shadow-custom text-gray-600">
             <p>VanillaImage {{ config('app.release') }}</p>
             <p>请备份数据库和媒体，再按项目文档更新容器镜像。</p>
@@ -176,37 +191,18 @@
 
     @push('scripts')
         <script>
-            // 设置选中驱动
-            let setSelected = function () {
-                $('[data-select]').each(function () {
-                    $(`[data-${$(this).data('select')}-driver=${$(this).val()}]`)[this.checked ? 'show' : 'hide']();
-                });
-            };
-
-            setSelected();
-
-            $('[data-select]').click(function () {
-                setSelected();
-            });
-
-            $('form[data-system-settings]').submit(function (e) {
-                e.preventDefault();
-                axios.put(this.action, $(this).serialize()).then(function (response) {
-                    toastr[response.data.status ? 'success' : 'error'](response.data.message)
-                });
-            });
-
             $('#mail-test').click(function () {
                 Swal.fire({
                     title: '请输入接收测试邮件的邮箱',
-                    input: 'text',
+                    input: 'email',
                     inputValue: '',
                     inputAttributes: {
                         type: 'email',
                         autocapitalize: 'off'
                     },
                     showCancelButton: true,
-                    confirmButtonText: '确认',
+                    confirmButtonText: '发送测试邮件',
+                    cancelButtonText: '取消',
                     showLoaderOnConfirm: true,
                     preConfirm: (value) => {
                         return axios.post('{{ route('admin.settings.mail.test') }}', {
@@ -216,7 +212,7 @@
                                 throw new Error(response.data.message)
                             }
                             return response.data;
-                        }).catch(error => Swal.showValidationMessage(error));
+                        }).catch(error => Swal.showValidationMessage(window.viEscapeHtml(error.response?.data?.message || error.message || '发送失败，请检查已保存的邮件配置。')));
                     },
                     allowOutsideClick: () => !Swal.isLoading()
                 }).then((result) => {

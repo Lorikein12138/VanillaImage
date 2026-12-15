@@ -16,11 +16,21 @@ window.initUploadWorkspace = function (root, options) {
     const rowTemplate = workspace.find('[data-upload-row-template]').get(0);
     const previewDialog = workspace.find('[data-upload-preview-dialog]').get(0);
     const heading = document.getElementById(root.getAttribute('aria-labelledby'));
+    const uploadAll = workspace.find('[data-upload-all]');
+    const formatCopy = workspace.find('[data-upload-copy=format]');
+    const total = workspace.find('[data-upload-total]');
     const extension = (name) => name.split('.').pop().toLowerCase();
     const isReady = (item) => item.status === 'waiting' || item.status === 'error';
     const isBusy = () => Array.from(queue.values()).some((item) => item.status === 'uploading');
     let batch = null;
     let opener = null;
+
+    function updateIntake() {
+        if (embedded) return;
+        const compact = queue.size > 0 || !results.prop('hidden');
+        workspace.toggleClass('has-uploads', compact);
+        choose.find('[data-upload-choose-label]').text(compact ? '继续添加' : '选择图片');
+    }
 
     function updateQueue() {
         const counts = { waiting: 0, uploading: 0, error: 0, success: 0 };
@@ -32,8 +42,15 @@ window.initUploadWorkspace = function (root, options) {
             counts.error && `失败 ${counts.error} 张`,
             counts.success && `成功 ${counts.success} 张`,
         ].filter(Boolean).join(' · '));
-        workspace.find('[data-upload-all]').prop('disabled', !(counts.waiting || counts.error));
-        workspace.find('[data-upload-clear], [data-upload-close]').prop('disabled', embedded && counts.uploading > 0);
+        const ready = counts.waiting + counts.error;
+        workspace.find('[data-upload-clear], [data-upload-close]').prop('disabled', counts.uploading > 0);
+        if (!embedded) {
+            updateIntake();
+            if (!ready && uploadAll.is(':focus')) choose.trigger('focus');
+            const action = counts.waiting ? '上传' : '重试';
+            uploadAll.prop('hidden', !ready).text(`${action} ${ready} 张`);
+        }
+        uploadAll.prop('disabled', !ready);
     }
 
     function setStatus(item, status, message) {
@@ -44,6 +61,10 @@ window.initUploadWorkspace = function (root, options) {
         item.row.find('[data-operate=retry]').prop('hidden', status !== 'error');
         item.row.find('[data-upload-copy=item]').prop('hidden', status !== 'success');
         item.row.find('[data-operate=remove]').prop('disabled', embedded && status === 'uploading');
+        if (!embedded) {
+            const action = status === 'uploading' ? '取消上传' : '移出队列';
+            item.row.find('[data-operate=remove]').attr({ title: action, 'aria-label': action });
+        }
         item.row.find('progress').prop('hidden', status !== 'uploading');
         updateQueue();
         if (hadActionFocus && status === 'uploading') choose.trigger('focus');
@@ -73,7 +94,12 @@ window.initUploadWorkspace = function (root, options) {
         $(tab).attr({ 'aria-selected': 'true', tabindex: '0' });
         links.children('[role=tabpanel]').prop('hidden', true);
         document.getElementById(tab.getAttribute('aria-controls')).hidden = false;
-        workspace.find('[data-upload-copy=format]').prop('hidden', tab.dataset.tabName === 'url');
+        if (embedded) {
+            formatCopy.prop('hidden', tab.dataset.tabName === 'url');
+        } else {
+            formatCopy.text('复制全部' + tab.textContent);
+            copyFeedback.empty();
+        }
     }
 
     function clearResults() {
@@ -81,21 +107,26 @@ window.initUploadWorkspace = function (root, options) {
         results.prop('hidden', true);
         copyFeedback.empty();
         activateTab(linkTabs.get(0));
+        updateIntake();
     }
 
-    function appendResults(formats) {
+    function appendResults(formats, filename) {
         Object.entries(formats).forEach(([key, value]) => {
             const panel = document.getElementById(root.id + '-link-' + key);
             if (!panel) return;
             const row = $('<div>', { class: 'upload-result-row' });
             const label = key === 'url' ? '复制直链' : '复制链接';
+            if (!embedded) $('<p>', { class: 'upload-result-name', text: filename }).appendTo(row);
             $('<p>', { class: 'upload-link-text', text: String(value), tabindex: 0 }).appendTo(row);
-            $('<button>', { type: 'button', class: 'icon-button', title: label, 'aria-label': label, 'data-upload-copy': 'result' })
+            const copyLabel = embedded ? label : `${label} · ${filename}`;
+            $('<button>', { type: 'button', class: 'icon-button', title: label, 'aria-label': copyLabel, 'data-upload-copy': 'result' })
                 .append($('<i>', { class: 'fas fa-copy', 'aria-hidden': 'true' }))
                 .appendTo(row);
             row.appendTo(panel);
         });
         results.prop('hidden', false);
+        if (!embedded) copyFeedback.empty();
+        updateIntake();
     }
 
     function captureInputBatch(event) {
@@ -103,6 +134,7 @@ window.initUploadWorkspace = function (root, options) {
     }
 
     function intakeBelongsToBatch(event) {
+        if (!embedded) feedback.empty();
         return !embedded || (root.open && inputBatches.get(event.delegatedEvent?.originalEvent) === batch);
     }
 
@@ -126,6 +158,7 @@ window.initUploadWorkspace = function (root, options) {
             if (!embedded && $('dialog[open], [aria-modal=true]:visible').length) return false;
             data.files = data.files.filter((file) => file.type.startsWith('image/'));
             if (!data.files.length) return false;
+            if (!embedded) feedback.empty();
             data.files = data.files.map((file) => new File([file], utils.guid() + '.' + extension(file.name), {
                 type: file.type,
                 lastModified: file.lastModified,
@@ -150,6 +183,7 @@ window.initUploadWorkspace = function (root, options) {
             const item = { data, row, file, albumId, status: 'waiting' };
             data.guid = id;
             row.find('.upload-filename').text(file.name);
+            if (!embedded) row.find('[data-upload-copy=item]').attr('aria-label', `复制直链 · ${file.name}`);
             row.find('.upload-size').text(utils.formatSize(file.size));
             previews.append(row);
             queue.set(id, item);
@@ -185,8 +219,13 @@ window.initUploadWorkspace = function (root, options) {
             }
             item.directLink = image.links.url;
             setStatus(item, 'success', '上传成功');
-            if (options.clearUploaded) remove(item);
-            appendResults(image.links);
+            appendResults(image.links, item.file.name);
+            if (options.clearUploaded) {
+                const hadFocus = item.row.get(0).contains(document.activeElement);
+                remove(item);
+                if (hadFocus && !embedded) formatCopy.trigger('focus');
+            }
+            if (!embedded) total.text(Number(total.text()) + 1);
             utils.setCapacityProgress(image.size);
             root.dispatchEvent(new CustomEvent('vanillaimage:upload-success', {
                 bubbles: true,
@@ -207,7 +246,7 @@ window.initUploadWorkspace = function (root, options) {
         feedback.empty();
         root.querySelector('[data-upload-picker]').click();
     });
-    workspace.find('[data-upload-all]').on('click', () => queue.forEach(submit));
+    uploadAll.on('click', () => queue.forEach(submit));
     workspace.find('[data-upload-clear]').on('click', () => {
         queue.forEach(remove);
         feedback.empty();
@@ -242,10 +281,13 @@ window.initUploadWorkspace = function (root, options) {
             }
             case 'preview': {
                 const imageUrl = URL.createObjectURL(item.file);
-                previewDialog.querySelector('img').src = imageUrl;
+                const image = previewDialog.querySelector('img');
+                image.src = imageUrl;
+                image.alt = item.file.name;
                 previewDialog.addEventListener('close', () => {
-                    previewDialog.querySelector('img').removeAttribute('src');
+                    image.removeAttribute('src');
                     URL.revokeObjectURL(imageUrl);
+                    if (!embedded && !this.isConnected) choose.trigger('focus');
                 }, { once: true });
                 previewDialog.showModal();
                 break;
@@ -272,10 +314,13 @@ window.initUploadWorkspace = function (root, options) {
         choose.trigger('focus');
     });
 
-    function showCopyFeedback(trigger, message) {
+    function showCopyFeedback(trigger, message, failed = false) {
         const item = itemFor(trigger);
         if (item) item.row.find('.upload-info').text('上传成功 · ' + message);
-        else copyFeedback.text(message);
+        else {
+            copyFeedback.get(0).toggleAttribute('data-error', failed);
+            copyFeedback.text(message);
+        }
     }
 
     new ClipboardJS('#' + root.id + ' [data-upload-copy]', {
@@ -290,13 +335,14 @@ window.initUploadWorkspace = function (root, options) {
     }).on('success', (event) => {
         showCopyFeedback(event.trigger, '复制成功');
         event.clearSelection();
-    }).on('error', (event) => showCopyFeedback(event.trigger, '复制失败，请选择链接后手动复制'));
+    }).on('error', (event) => showCopyFeedback(event.trigger, '复制失败，请选择链接后手动复制', true));
 
     const hasPointer = window.matchMedia('(any-pointer: fine)').matches;
     workspace.find('[data-upload-drop-hint]').prop('hidden', !hasPointer || !$.support.xhrFormDataFileUpload);
     workspace.find('[data-upload-paste-hint]').prop('hidden', !('ClipboardEvent' in window) || !hasPointer);
 
     if (!embedded) {
+        if (/Mac|iPhone|iPad/.test(navigator.platform)) workspace.find('[data-upload-modifier]').text('⌘');
         picker.fileupload('option', 'pasteZone', $(document));
         return;
     }
