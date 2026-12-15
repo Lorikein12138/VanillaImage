@@ -14,7 +14,7 @@
 
             <!-- Email Address -->
             <div>
-                <x-label for="email" :value="__('Email')" />
+                <x-label for="email" value="邮箱" />
 
                 <x-input id="email" class="block mt-1 w-full" type="email" name="email" autocomplete="username" :value="old('email')" required autofocus
                          :aria-invalid="$errors->has('email') ? 'true' : null" :aria-describedby="$errors->has('email') ? 'email-error' : null" />
@@ -34,21 +34,21 @@
             </div>
 
             <!-- Remember Me -->
-            <div class="block mt-4">
+            <div class="auth-remember">
                 <label for="remember_me" class="inline-flex items-center">
                     <input id="remember_me" type="checkbox" class="rounded border-gray-300 text-indigo-600 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50" name="remember">
                     <span class="ml-2 text-sm text-gray-600">{{ __('Remember me') }}</span>
                 </label>
+                @if (Route::has('password.request'))
+                    <a href="{{ route('password.request') }}">{{ __('Forgot your password?') }}</a>
+                @endif
             </div>
 
             <div class="auth-actions">
                 <x-button>{{ __('Log in') }}</x-button>
                 <div class="auth-links">
                     @if(\App\Utils::config(\App\Enums\ConfigKey::IsEnableRegistration))
-                        <a href="{{ route('register') }}">注册账号</a>
-                    @endif
-                    @if (Route::has('password.request'))
-                        <a href="{{ route('password.request') }}">{{ __('Forgot your password?') }}</a>
+                        <a href="{{ route('register') }}">没有账号？创建账号</a>
                     @endif
                 </div>
             </div>

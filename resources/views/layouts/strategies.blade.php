@@ -7,48 +7,62 @@
         </button>
     </x-slot>
 
-        <x-slot name="content">
-            <div id="strategies">
+    <x-slot name="content">
+        <p class="vi-dropdown-caption">储存策略</p>
+        <div id="strategies">
             @foreach($_group->strategies as $strategy)
-                <x-dropdown-link data-id="{{ $strategy->id }}" href="javascript:void(0)" @click="open = false">{{ $strategy->name }}</x-dropdown-link>
+                <button type="button" class="vi-dropdown-link" data-id="{{ $strategy->id }}">{{ $strategy->name }}</button>
             @endforeach
-            </div>
-        </x-slot>
+        </div>
+    </x-slot>
 </x-dropdown>
 
 @push('scripts')
     <script>
-        let defaultStrategy = {{ Auth::check() ? Auth::user()->configs->get('default_strategy') : 0 }} || (localStorage.getItem('strategy') || 0);
-        let setStrategy = function (id) {
-            let isSelected = false;
-            $('#strategies a').each(function () {
-                if (parseInt($(this).data('id')) === parseInt(id)) {
-                    localStorage.setItem('strategy', id)
-                    $('#strategy-selected').text($(this).text()).data('id', id);
-                    isSelected = true;
-
-                    @if(Auth::check())
-                        if (defaultStrategy != id) {
-                            axios.put('{{ route('settings.strategy.set') }}', {id: id}).then(response => {
-                                if (! response.data.status) {
-                                    toastr.error(response.data.message);
-                                }
-                            });
-                        }
-                    @endif
-                }
-            });
-            if (! isSelected) {
-                let $first = $('#strategies a:first-child');
-                localStorage.setItem('strategy', $first.data('id'))
-                $('#strategy-selected').text($first.text()).data('id', $first.data('id'));
+        (() => {
+            const strategies = $('#strategies button');
+            const preferred = @json(Auth::check() ? Auth::user()->configs->get('default_strategy') : 0);
+            let saved;
+            try {
+                saved = localStorage.getItem('strategy');
+            } catch {
+                // Storage can be unavailable in the current browser context.
             }
-        };
-
-        setStrategy(defaultStrategy);
-
-        $('#strategies a').click(function () {
-            setStrategy($(this).data('id'))
-        });
+            const initial = Number(preferred) || Number(saved);
+            const selected = strategies.filter((_, button) => Number(button.dataset.id) === initial);
+            const show = button => {
+                const id = button.data('id');
+                $('#strategy-selected').text(button.text()).data('id', id);
+                strategies.attr('aria-pressed', 'false');
+                button.attr('aria-pressed', 'true');
+                try {
+                    localStorage.setItem('strategy', id);
+                } catch {
+                    // Keep the strategy usable for the current page.
+                }
+            };
+            show(selected.length ? selected : strategies.first());
+            strategies.on('click', async function () {
+                const button = $(this);
+                if (button.attr('aria-pressed') === 'true') return;
+                @auth
+                    strategies.prop('disabled', true);
+                    try {
+                        const { data } = await axios.put('{{ route('settings.strategy.set') }}', { id: button.data('id') });
+                        if (!data.status) return toastr.error(data.message);
+                        $('#default_strategy').val(button.data('id'));
+                    } catch {
+                        return toastr.error('切换储存策略失败，请重试。');
+                    } finally {
+                        strategies.prop('disabled', false);
+                    }
+                @endauth
+                show(button);
+            });
+            document.addEventListener('profile-saved', () => {
+                const strategy = strategies.filter((_, button) => button.dataset.id === $('#default_strategy').val());
+                show(strategy.length ? strategy : strategies.first());
+            });
+        })();
     </script>
 @endpush

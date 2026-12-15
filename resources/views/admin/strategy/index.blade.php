@@ -1,13 +1,18 @@
 @section('title', '储存策略管理')
 
+@include('admin.workspace')
+
 <x-app-layout>
-    <div class="my-6 md:my-9">
-        <form action="{{ route('admin.strategies') }}" method="get">
-            <div class="admin-searchbar w-full">
-                <x-button type="button" onclick="window.location.href = '{{ route('admin.strategy.create') }}'">创建储存策略</x-button>
-                <input class="px-2 text-sm rounded-md bg-white border-transparent focus:border-gray-500 focus:bg-white focus:ring-0" name="keywords" aria-label="搜索关键字" placeholder="输入名称回车搜索..." value="{{ request('keywords') }}" />
-            </div>
+    <div class="admin-workspace admin-list">
+        <form id="search-form" role="search" class="admin-searchbar" action="{{ route('admin.strategies') }}" method="get">
+            <input type="search" name="keywords" aria-label="搜索储存策略" placeholder="策略名称" value="{{ request('keywords') }}" />
+            <button type="submit" class="vi-button vi-button-secondary"><i class="fas fa-search" aria-hidden="true"></i>搜索</button>
+            @if(request()->filled('keywords'))
+                <a class="header-button" href="{{ route('admin.strategies') }}">重置</a>
+            @endif
+            <a class="vi-button admin-create" href="{{ route('admin.strategy.create') }}"><i class="fas fa-plus" aria-hidden="true"></i>创建储存策略</a>
         </form>
+        <p class="admin-count">共 {{ $strategies->total() }} 个储存策略</p>
 
         <x-table label="储存策略列表" :columns="['ID', '名称', '驱动', '图片数量', '已使用储存', '操作']">
             @foreach($strategies as $strategy)
@@ -23,7 +28,9 @@
                 <td class="px-6 py-4 whitespace-nowrap">{{ \App\Utils::formatSize($strategy->images_sum_size * 1024) }}</td>
                 <td class="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
                     <a href="{{ route('admin.strategy.edit', ['id' => $strategy->id]) }}" class="text-indigo-600 hover:text-indigo-900">编辑</a>
-                    <a href="javascript:void(0)" data-operate="delete" class="text-red-600 hover:text-red-900">删除</a>
+                    <button type="button" data-operate="delete" data-delete-url="{{ route('admin.strategy.delete', ['id' => $strategy->id]) }}"
+                                data-delete-title="删除储存策略「{{ $strategy->name }}」？" data-delete-message="仅关联此策略的角色组将无法上传，现有图片也将无法在系统内预览。"
+                                class="text-red-600 hover:text-red-900">删除</button>
                 </td>
             </tr>
             @endforeach
@@ -36,30 +43,5 @@
             </div>
         @endif
     </div>
-
-    @push('scripts')
-        <script>
-            $('[data-operate="delete"]').click(function () {
-                Swal.fire({
-                    title: `确认删除储存策略【${$(this).closest('tr').find('td.name').text()}】吗?`,
-                    text: "如果某个组下面没有储存策略，该组下面的用户将无法上传图片，同时已上传至该储存的图片将无法在系统中预览。",
-                    icon: 'warning',
-                    showCancelButton: true,
-                    confirmButtonText: '确认删除',
-                }).then((result) => {
-                    if (result.isConfirmed) {
-                        let id = $(this).closest('tr').data('id');
-                        axios.delete(`/admin/strategies/${id}`).then(response => {
-                            if (response.data.status) {
-                                history.go(0);
-                            } else {
-                                toastr.error(response.data.message);
-                            }
-                        });
-                    }
-                })
-            });
-        </script>
-    @endpush
 
 </x-app-layout>

@@ -1,5 +1,7 @@
 @section('title', '系统控制台')
 
+@include('admin.workspace')
+
 <x-app-layout>
     @if(config('app.debug'))
         <p class="mt-4 p-2 rounded-md text-sm bg-red-500 text-white">
@@ -7,9 +9,9 @@
             当前系统 debug 已被打开，敏感信息暴露在外，可能会被利用从而影响系统稳定性，生产环境中请务必关闭！
         </p>
     @endif
-    <div class="my-6 md:my-9">
+    <div class="admin-workspace admin-console">
         <h2 class="section-title">概览</h2>
-        <div class="relative grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        <div class="admin-metrics">
             <div class="flex justify-between rounded-md bg-white p-3 overflow-hidden shadow-custom">
                 <div class="flex flex-col justify-between space-y-2 w-[80%]">
                     <p class="font-bold text-2xl text-red-700 truncate">
@@ -77,12 +79,11 @@
             </div>
         </div>
 
-        <h2 class="section-title">趋势</h2>
-        <div class="relative p-4 rounded-md bg-white h-80 mb-8 shadow-custom" id="chart">
-            <canvas></canvas>
-        </div>
+        <h2 class="section-title">近 30 天趋势</h2>
+        <div id="chart" class="admin-chart"></div>
 
-        <h2 class="section-title">系统情况</h2>
+        <details class="admin-notes">
+            <summary>系统环境</summary>
         <div class="relative rounded-md bg-white mb-8 overflow-hidden shadow-custom">
             <dl>
                 <div class="bg-gray-50 px-4 py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
@@ -118,7 +119,9 @@
             </dl>
         </div>
 
-        <h2 class="section-title">软件信息</h2>
+        </details>
+        <details class="admin-notes">
+            <summary>软件信息</summary>
         <div class="relative rounded-md bg-white mb-8 overflow-hidden shadow-custom">
             <dl>
                 <div class="bg-gray-50 px-4 py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
@@ -128,23 +131,24 @@
                 <div class="bg-white px-4 py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
                     <dt class="text-sm font-medium text-gray-500">官方网站</dt>
                     <dd class="mt-1 text-sm text-gray-900 sm:mt-0 sm:col-span-2">
-                        <a target="_blank" class="hover:text-blue-500" href="https://github.com/Lorikein12138/VanillaImage">https://github.com/Lorikein12138/VanillaImage</a>
+                        <a target="_blank" rel="noopener noreferrer" class="hover:text-blue-500" href="https://github.com/Lorikein12138/VanillaImage">https://github.com/Lorikein12138/VanillaImage</a>
                     </dd>
                 </div>
                 <div class="bg-white px-4 py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
                     <dt class="text-sm font-medium text-gray-500">使用手册</dt>
                     <dd class="mt-1 text-sm text-gray-900 sm:mt-0 sm:col-span-2">
-                        <a target="_blank" class="hover:text-blue-500" href="https://github.com/Lorikein12138/VanillaImage#readme">https://github.com/Lorikein12138/VanillaImage#readme</a>
+                        <a target="_blank" rel="noopener noreferrer" class="hover:text-blue-500" href="https://github.com/Lorikein12138/VanillaImage#readme">https://github.com/Lorikein12138/VanillaImage#readme</a>
                     </dd>
                 </div>
                 <div class="bg-gray-50 px-4 py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
                     <dt class="text-sm font-medium text-gray-500">仓库地址</dt>
                     <dd class="mt-1 text-sm text-gray-900 sm:mt-0 sm:col-span-2">
-                        <a target="_blank" class="hover:text-blue-500" href="https://github.com/Lorikein12138/VanillaImage">https://github.com/Lorikein12138/VanillaImage</a>
+                        <a target="_blank" rel="noopener noreferrer" class="hover:text-blue-500" href="https://github.com/Lorikein12138/VanillaImage">https://github.com/Lorikein12138/VanillaImage</a>
                     </dd>
                 </div>
             </dl>
         </div>
+        </details>
     </div>
 
     @push('scripts')
@@ -160,20 +164,20 @@
                     color: ['#9e472f', '#3d604c', '#7c4f20', '#655e81'],
                     textStyle: { color: '#62594e' },
                     aria: { enabled: true },
-                    title: {
-                        text: '近 30 天内统计', textStyle: {color: '#28231d'}
-                    },
                     tooltip: {
-                        trigger: 'axis', backgroundColor: '#fffcf7', borderColor: '#ded5c8', textStyle: {color: '#28231d'}
+                        trigger: 'axis', confine: true, backgroundColor: '#fffcf7', borderColor: '#ded5c8', textStyle: {color: '#28231d'}
                     },
                     legend: {
-                        top: '10%',
+                        top: 8,
+                        left: 10,
+                        right: 110,
                         type: 'scroll',
                         data: @json($fields)
                     },
                     grid: {
-                        left: '3%',
-                        right: '3%',
+                        top: 60,
+                        left: 16,
+                        right: 22,
                         bottom: '3%',
                         containLabel: true
                     },
@@ -189,6 +193,7 @@
                     xAxis: {
                         type: 'category',
                         boundaryGap: false,
+                        axisLabel: { formatter: value => value.slice(5), hideOverlap: true },
                         data: @json($dates)
                     },
                     yAxis: {

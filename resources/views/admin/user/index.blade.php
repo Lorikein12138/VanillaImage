@@ -1,18 +1,22 @@
 @section('title', '用户管理')
 
+@include('admin.workspace')
+
 <x-app-layout>
-    <div class="my-6 md:my-9">
-        <form id="search-form" action="{{ route('admin.users') }}" method="get">
-            <div class="admin-searchbar">
-                <select name="status" aria-label="筛选状态" class="text-sm rounded-md bg-white border-transparent focus:border-gray-500 focus:bg-white focus:ring-0" onchange="$('#search-form').submit()">
-                    @foreach($statuses as $key => $status)
-                        <option value="{{ $key }}" {{ request('status', -1) == $key ? 'selected' : '' }}>{{ $status }}</option>
-                    @endforeach
-                </select>
-                <input class="px-2 text-sm rounded-md bg-white border-transparent focus:border-gray-500 focus:bg-white focus:ring-0" type="search" name="keywords" aria-label="搜索用户" placeholder="搜索用户名或邮箱" value="{{ request('keywords') }}" />
-                <button type="submit" class="vi-button vi-button-secondary">搜索</button>
-            </div>
+    <div class="admin-workspace admin-list">
+        <form id="search-form" role="search" class="admin-searchbar" action="{{ route('admin.users') }}" method="get">
+            <input type="search" name="keywords" aria-label="搜索用户" placeholder="用户名或邮箱" value="{{ request('keywords') }}" />
+            <select name="status" aria-label="筛选状态" class="text-sm rounded-md bg-white border-transparent focus:border-gray-500 focus:bg-white focus:ring-0">
+                @foreach($statuses as $key => $status)
+                    <option value="{{ $key }}" {{ request('status', -1) == $key ? 'selected' : '' }}>{{ $status }}</option>
+                @endforeach
+            </select>
+            <button type="submit" class="vi-button vi-button-secondary"><i class="fas fa-search" aria-hidden="true"></i>搜索</button>
+            @if(request()->filled('keywords') || request('status', -1) != -1)
+                <a class="header-button" href="{{ route('admin.users') }}">重置</a>
+            @endif
         </form>
+        <p class="admin-count">共 {{ $users->total() }} 个用户</p>
 
         <x-table label="用户列表" :columns="['ID', '用户名', '邮箱', '角色组', '总容量', '剩余容量', '图片数量', '相册数量', '状态', '操作']">
             @foreach($users as $user)
@@ -31,10 +35,12 @@
                 <td class="px-6 py-4 whitespace-nowrap">{{ $user->album_num }}</td>
                 <td class="px-6 py-4 whitespace-nowrap"><span class="vi-badge {{ $user->status ? 'is-success' : 'is-warning' }}">{{ $user->status ? '正常' : '冻结' }}</span></td>
                 <td class="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
-                    <a href="javascript:void(0)" data-operate="detail" class="vi-table-link">详细</a>
+                    <button type="button" data-operate="detail" class="vi-table-link">详细</button>
                     <a href="{{ route('admin.user.edit', ['id' => $user->id]) }}" class="text-indigo-600 hover:text-indigo-900">编辑</a>
                     @if(Auth::user()->id != $user->id)
-                        <a href="javascript:void(0)" data-operate="delete" class="text-red-600 hover:text-red-900">删除</a>
+                        <button type="button" data-operate="delete" data-delete-url="{{ route('admin.user.delete', ['id' => $user->id]) }}"
+                                data-delete-title="删除用户「{{ $user->name }}」？" data-delete-message="删除后无法恢复，该用户的图片会转为游客图片。"
+                                class="text-red-600 hover:text-red-900">删除</button>
                     @endif
                 </td>
             </tr>
@@ -55,7 +61,7 @@
 
     <script type="text/html" id="user-tpl">
         <div class="flex w-full items-center justify-center py-4">
-            <img class="rounded-full h-24 w-24" src="__avatar__">
+            <x-avatar url="__avatar__" />
         </div>
         <div class="relative rounded-md bg-white mb-8 overflow-hidden">
             <dl>
@@ -131,32 +137,12 @@
                     .replace(/__album_num__/g, user.album_num)
                     .replace(/__registered_ip__/g, () => window.viEscapeHtml(user.registered_ip || '-'))
                     .replace(/__status__/g, user.status === 1 ? '<span class="text-green-500">正常</span>' : '<span class="text-red-500">冻结</span>')
-                    .replace(/__email_verified_at__/g, () => window.viEscapeHtml(user.email_verified_at || '-'))
-                    .replace(/__created_at__/g, () => window.viEscapeHtml(user.created_at));
+                    .replace(/__email_verified_at__/g, () => window.viAdminDate(user.email_verified_at))
+                    .replace(/__created_at__/g, () => window.viAdminDate(user.created_at));
 
                 $('#modal-content').html(html);
 
                 modal.open('user-modal')
-            });
-            $('[data-operate="delete"]').click(function () {
-                Swal.fire({
-                    title: `确认删除用户【${$(this).closest('tr').data('json').name}】吗?`,
-                    text: "⚠️注意，删除后不可恢复，且该用户的图片将会变成游客身份！",
-                    icon: 'warning',
-                    showCancelButton: true,
-                    confirmButtonText: '确认删除',
-                }).then((result) => {
-                    if (result.isConfirmed) {
-                        let id = $(this).closest('tr').data('id');
-                        axios.delete(`/admin/users/${id}`).then(response => {
-                            if (response.data.status) {
-                                history.go(0);
-                            } else {
-                                toastr.error(response.data.message);
-                            }
-                        });
-                    }
-                })
             });
         </script>
     @endpush

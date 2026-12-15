@@ -1,12 +1,24 @@
 @section('title', '接口')
 
+@push('styles')
+    <link rel="stylesheet" href="{{ asset('css/api-reference.css') }}?v={{ filemtime(public_path('css/api-reference.css')) }}">
+@endpush
+
 <x-app-layout>
-    <div class="my-6 md:my-9">
-        <p class="text-xl mb-2 text-gray-800 font-semibold">接口说明</p>
+    <div class="api-reference">
+        <nav aria-label="接口目录" class="api-index">
+            <a href="#api-overview">接口说明</a>
+            <a href="#api-auth">授权与用户</a>
+            <a href="#api-storage">策略</a>
+            <a href="#api-media">图片</a>
+            <a href="#api-collections">相册</a>
+        </nav>
+        <div class="api-content">
+        <h2 id="api-overview" tabindex="-1">接口说明</h2>
         <div class="space-y-4 bg-white p-3 rounded-md mb-10 shadow-custom">
             <div>
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                    <h2 class="text-lg text-gray-700 font-semibold">接口地址</h2>
+                    <h3>接口地址</h3>
                     <button type="button" class="vi-button vi-button-secondary" id="copy-api-address">复制接口地址</button>
                 </div>
                 <x-code id="api-address">{{ request()->getSchemeAndHttpHost() }}/api/v1</x-code>
@@ -14,7 +26,7 @@
             </div>
 
             <div>
-                <p class="text-lg text-gray-700 font-semibold">验证方式</p>
+                <h3>验证方式</h3>
                 <div class="my-2 text-sm bg-white rounded-md p-4 overflow-x-auto">
                     获取访问令牌后，将它作为 Bearer Token 放入 Authorization 请求头。
                     <b class="block my-2 break-words text-gray-600 text-sm">Authorization: Bearer &lt;token&gt;</b>
@@ -121,10 +133,10 @@
             <p class="text-sm my-2 text-red-500">文档中接口的请求参数，使用红色「*」符号标注，则表示为必传项。</p>
         </div>
 
-        <p class="text-xl mb-2 text-gray-800 font-semibold">授权相关</p>
+        <h2 id="api-auth" tabindex="-1">授权相关</h2>
         <div class="space-y-4 bg-white p-3 rounded-md mb-10 shadow-custom">
             <div>
-                <p class="text-lg text-gray-700 font-semibold">生成 Token</p>
+                <h3 id="api-tokens" tabindex="-1">生成 Token</h3>
                 <x-code><span class="text-green-500 select-none">POST </span>/tokens</x-code>
                 <div class="my-4 overflow-x-auto">
                     <p class="text-sm mb-2">请求参数(Body)</p>
@@ -198,7 +210,7 @@
                 </div>
             </div>
             <div>
-                <p class="text-lg text-gray-700 font-semibold">清空 Token</p>
+                <h3 id="api-revoke" tabindex="-1">清空 Token</h3>
                 <x-code><span class="text-red-300 select-none">DELETE </span>/tokens</x-code>
                 <div class="my-4 overflow-x-auto">
                     <p class="text-sm mb-2">返回参数</p>
@@ -237,7 +249,7 @@
                 </div>
             </div>
             <div>
-                <p class="text-lg text-gray-700 font-semibold">用户资料</p>
+                <h3 id="api-profile" tabindex="-1">用户资料</h3>
                 <x-code><span class="text-sky-500 select-none">GET </span>/profile</x-code>
                 <div class="my-4 overflow-x-auto">
                     <p class="text-sm mb-2">返回参数</p>
@@ -322,10 +334,10 @@
             </div>
         </div>
 
-        <p class="text-xl mb-2 text-gray-800 font-semibold">策略相关</p>
+        <h2 id="api-storage" tabindex="-1">策略相关</h2>
         <div class="space-y-4 bg-white p-3 rounded-md mb-10 shadow-custom">
             <div>
-                <p class="text-lg text-gray-700 font-semibold">策略列表</p>
+                <h3 id="api-strategies" tabindex="-1">策略列表</h3>
                 <x-code><span class="text-sky-500 select-none">GET </span>/strategies</x-code>
 
                 <div class="my-4 overflow-x-auto">
@@ -407,10 +419,10 @@
             </div>
         </div>
 
-        <p class="text-xl mb-2 text-gray-800 font-semibold">图片相关</p>
+        <h2 id="api-media" tabindex="-1">图片相关</h2>
         <div class="space-y-4 bg-white p-3 rounded-md mb-10 shadow-custom">
             <div>
-                <p class="text-lg text-gray-700 font-semibold">上传</p>
+                <h3 id="api-upload" tabindex="-1">上传</h3>
                 <x-code><span class="text-green-500 select-none">POST </span>/upload</x-code>
 
                 <div class="my-4 overflow-x-auto">
@@ -587,7 +599,7 @@
                 </div>
             </div>
             <div>
-                <p class="text-lg text-gray-700 font-semibold">图片列表</p>
+                <h3 id="api-images" tabindex="-1">图片列表</h3>
                 <x-code><span class="text-sky-500 select-none">GET </span>/images</x-code>
 
                 <div class="my-4 overflow-x-auto">
@@ -758,7 +770,7 @@
                 </div>
             </div>
             <div>
-                <p class="text-lg text-gray-700 font-semibold">删除图片</p>
+                <h3 id="api-delete-image" tabindex="-1">删除图片</h3>
                 <x-code><span class="text-red-300 select-none">DELETE </span>/images/:key</x-code>
 
                 <div class="my-4 overflow-x-auto">
@@ -825,10 +837,10 @@
             </div>
         </div>
 
-        <p class="text-xl mb-2 text-gray-800 font-semibold">相册相关</p>
+        <h2 id="api-collections" tabindex="-1">相册相关</h2>
         <div class="space-y-4 bg-white p-3 rounded-md mb-10 shadow-custom">
             <div>
-                <p class="text-lg text-gray-700 font-semibold">相册列表</p>
+                <h3 id="api-albums" tabindex="-1">相册列表</h3>
                 <x-code><span class="text-sky-500 select-none">GET </span>/albums</x-code>
 
                 <div class="my-4 overflow-x-auto">
@@ -949,7 +961,7 @@
                 </div>
             </div>
             <div>
-                <p class="text-lg text-gray-700 font-semibold">删除相册</p>
+                <h3 id="api-delete-album" tabindex="-1">删除相册</h3>
                 <x-code><span class="text-red-300 select-none">DELETE </span>/albums/:id</x-code>
 
                 <div class="my-4 overflow-x-auto">
@@ -1015,23 +1027,55 @@
                 </div>
             </div>
         </div>
+        </div>
     </div>
     @push('scripts')
         <script>
-            document.getElementById('copy-api-address').addEventListener('click', async () => {
-                const address = document.getElementById('api-address');
-                const status = document.getElementById('api-copy-status');
+            async function copyApiText(address, status, label) {
                 try {
                     await navigator.clipboard.writeText(address.textContent.trim());
-                    status.textContent = '已复制接口地址';
+                    status.textContent = '已复制' + label;
                 } catch {
                     const selection = window.getSelection();
                     const range = document.createRange();
                     range.selectNodeContents(address);
                     selection.removeAllRanges();
                     selection.addRange(range);
-                    status.textContent = '已选中接口地址，请手动复制';
+                    status.textContent = '已选中' + label + '，请手动复制';
                 }
+            }
+            document.getElementById('copy-api-address').addEventListener('click', () => {
+                copyApiText(document.getElementById('api-address'), document.getElementById('api-copy-status'), '接口地址');
+            });
+            document.querySelectorAll('.api-content h3 + pre').forEach(code => {
+                const heading = code.previousElementSibling;
+                const action = document.createElement('button');
+                action.type = 'button';
+                action.className = 'header-button';
+                action.setAttribute('aria-label', '复制' + heading.textContent + '的请求示例');
+                action.textContent = '复制示例';
+                const status = document.createElement('span');
+                status.setAttribute('role', 'status');
+                action.addEventListener('click', () => copyApiText(code, status, '请求示例'));
+                heading.append(status, action);
+            });
+            const links = [...document.querySelectorAll('.api-index a')];
+            const activeSection = () => {
+                const current = links.findLast(link => document.querySelector(link.hash).getBoundingClientRect().top <= 160) || links[0];
+                if (current.hasAttribute('aria-current')) return;
+                links.forEach(link => link.removeAttribute('aria-current'));
+                current.setAttribute('aria-current', 'location');
+                const index = current.parentElement;
+                if (index.scrollWidth > index.clientWidth) {
+                    index.scrollLeft = current.offsetLeft - (index.clientWidth - current.offsetWidth) / 2;
+                }
+            };
+            activeSection();
+            document.addEventListener('scroll', activeSection, {passive: true});
+            document.querySelectorAll('.api-content .overflow-x-auto:has(table)').forEach(wrapper => {
+                wrapper.setAttribute('role', 'region');
+                wrapper.setAttribute('aria-label', wrapper.querySelector('p')?.textContent || '接口参数');
+                wrapper.tabIndex = 0;
             });
         </script>
     @endpush

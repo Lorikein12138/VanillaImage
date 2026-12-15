@@ -1,6 +1,6 @@
 @props(['direction' => 'left'])
 
-<div class="vi-dropdown" x-data="viDropdown" @click.outside="open = false" @close.stop="close()" x-cloak
+<div class="vi-dropdown" x-data="viDropdown" @focusout="if ($event.relatedTarget && !$el.contains($event.relatedTarget)) open = false" @click.outside="open = false" @close.stop="close()" x-cloak
      @keydown.escape="if (open) { $event.preventDefault(); $event.stopPropagation(); close(); }"
      @keydown.arrow-down.prevent="move(1)" @keydown.arrow-up.prevent="move(-1)">
     <div x-ref="trigger" @click="open = !open">

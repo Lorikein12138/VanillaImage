@@ -1,0 +1,55 @@
+.api-reference {
+    display: grid;
+    grid-template-columns: 10rem minmax(0, 1fr);
+    align-items: start;
+    gap: clamp(1rem, 2vw, 2rem);
+}
+.api-index {
+    position: sticky;
+    top: 1rem;
+    display: grid;
+    gap: .25rem;
+    background: var(--paper);
+    z-index: 1;
+}
+.api-index a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: .5rem .8rem;
+    font-size: .925rem;
+    white-space: nowrap;
+    border-radius: 8px;
+}
+.api-index a:hover { background: var(--subtle); }
+.api-index a[aria-current] { background: var(--selected); color: var(--accent-hover); font-weight: 600; }
+.api-content { min-width: 0; }
+.api-content > h2 { margin: .5rem 0 1rem; }
+.api-content :is(h2, h3) { scroll-margin-block-start: 5rem; }
+.api-content h3 {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .5rem;
+    font-size: 1.15rem;
+}
+.api-content h3 span { margin-inline-start: auto; font: .8rem var(--sans); color: var(--muted); }
+.api-content h3 button { font-family: var(--sans); }
+.api-content .vi-code { line-height: 1.65; }
+.api-content .vi-code .text-red-300 { color: var(--error); }
+.api-content .vi-code .select-none { user-select: text; }
+.api-reference .api-content > .shadow-custom { padding: clamp(.85rem, 2vw, 1.65rem); }
+.api-content .overflow-x-auto { overscroll-behavior-inline: contain; }
+.api-content .overflow-x-auto > p:first-child { font-weight: 600; }
+.api-content table :is(thead, tbody, tr) { border-color: var(--line); }
+.api-content table thead { background: var(--subtle); }
+.api-content table tbody { background: var(--surface); }
+.api-content td:first-child { font-family: var(--mono); }
+.api-content td:last-child { white-space: normal; min-width: 12rem; overflow-wrap: anywhere; }
+.api-content .space-y-4 > div:has(h3) + div:has(h3) { border-top: 1px solid var(--line); padding-top: 1rem; }
+@media (max-width: 1023px) {
+    .api-reference { grid-template-columns: minmax(0, 1fr); }
+    .api-index { top: 0; display: flex; padding-block: .35rem; border-bottom: 1px solid var(--line); overflow-x: auto; }
+    .api-index a:focus-visible { outline-offset: -2px; }
+    .api-index a { padding-inline: .6rem; font-size: .875rem; }
+}

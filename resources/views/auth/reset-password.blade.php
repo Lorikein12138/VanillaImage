@@ -14,7 +14,7 @@
 
             <!-- Email Address -->
             <div>
-                <x-label for="email" :value="__('Email')" />
+                <x-label for="email" value="邮箱" />
 
                 <x-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email', $request->email)" autocomplete="username" required autofocus
                          :aria-invalid="$errors->has('email') ? 'true' : null" :aria-describedby="$errors->has('email') ? 'email-error' : null" />
@@ -42,10 +42,9 @@
                 <x-field-error name="password_confirmation" />
             </div>
 
-            <div class="flex items-center justify-end mt-4">
-                <x-button>
-                    {{ __('Reset Password') }}
-                </x-button>
+            <div class="auth-actions">
+                <x-button>重置密码</x-button>
+                <div class="auth-links"><a href="{{ route('login') }}">返回登录</a></div>
             </div>
         </form>
     </x-auth-card>

@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="{{ asset('css/justified-gallery/justifiedGallery.min.css') }}">
     <link rel="stylesheet" href="{{ asset('css/viewer-js/viewer.min.css') }}">
     <link rel="stylesheet" href="{{ asset('css/context-js/context-js.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/gallery.css') }}?v={{ filemtime(public_path('css/gallery.css')) }}">
 @endpush
 
 <x-app-layout>
@@ -16,7 +17,10 @@
         <div class="image-toolbar" aria-label="图片工具栏">
             <div class="image-browse-tools">
                 <button type="button" class="header-button" id="album-toggle" aria-label="选择相册，当前未分类" aria-controls="drawer" aria-expanded="false"><i class="fas fa-folder-open" aria-hidden="true"></i> <span id="current-album">未分类</span> <i class="fas fa-angle-down" aria-hidden="true"></i></button>
-                <form id="images-search" role="search"><input type="search" id="search" aria-label="搜索图库" placeholder="搜索图片"></form>
+                <form id="images-search" role="search">
+                    <input type="search" id="search" aria-label="搜索图库" placeholder="搜索图片" enterkeyhint="search">
+                    <button type="submit" class="icon-button" aria-label="搜索图片"><i class="fas fa-search" aria-hidden="true"></i></button>
+                </form>
                 <div class="image-desktop-filters">
                     <div class="image-order-control">
                         <x-dropdown>
@@ -47,21 +51,25 @@
                             </button>
                         </x-slot>
                         <x-slot name="content">
-                            <x-dropdown-link href="javascript:void(0)" data-image-permission="all">全部</x-dropdown-link>
-                            <x-dropdown-link href="javascript:void(0)" data-image-permission="public">公开</x-dropdown-link>
-                            <x-dropdown-link href="javascript:void(0)" data-image-permission="private">私有</x-dropdown-link>
+                            @foreach(['all' => '全部', 'public' => '公开', 'private' => '私有'] as $permission => $label)
+                                <button type="button" class="vi-dropdown-link image-order-option" data-image-permission="{{ $permission }}"
+                                        aria-pressed="{{ $permission === 'all' ? 'true' : 'false' }}">
+                                    <span>{{ $label }}</span><i class="fas fa-check" aria-hidden="true"></i>
+                                </button>
+                            @endforeach
                         </x-slot>
                     </x-dropdown>
                 </div>
-                <button type="button" class="header-button image-filter-toggle" id="image-filter-toggle" aria-controls="drawer" aria-expanded="false">筛选</button>
+                <button type="button" class="header-button image-filter-toggle" id="image-filter-toggle" aria-controls="drawer" aria-expanded="false"><i class="fas fa-sliders-h" aria-hidden="true"></i>筛选</button>
                 <button type="button" class="vi-button" id="image-upload" aria-haspopup="dialog">
                     <i class="fas fa-cloud-upload-alt" aria-hidden="true"></i><span>上传到未分类</span>
                 </button>
             </div>
             <div class="image-selection-desktop" aria-label="已选图片操作">
                 <strong class="image-selection-count" role="status"></strong>
+                <button type="button" class="header-button image-select-loaded">全选已加载</button>
                 <button type="button" class="header-button" id="image-deselect">取消选择</button>
-                <button type="button" class="header-button" data-operate="copy-url" hidden>复制直链</button>
+                <button type="button" class="header-button header-button-accent" data-operate="copy-url" hidden><i class="fas fa-link" aria-hidden="true"></i>复制直链</button>
                 <button type="button" class="header-button" data-operate="rename" hidden>重命名</button>
                 <button type="button" class="header-button" data-operate="detail" hidden>详细信息</button>
                 <button type="button" class="header-button" data-operate="movements" hidden>移动</button>
@@ -72,12 +80,16 @@
                         <button type="button" class="header-button">更多 <i class="fas fa-angle-down" aria-hidden="true"></i></button>
                     </x-slot>
                     <x-slot name="content">
-                        @foreach(['preview' => '预览原图', 'copies' => '复制其他格式', 'copy' => '复制图片', 'open' => '新窗口打开', 'movements' => '移动到相册', 'remove' => '移出当前相册', 'permission' => '设置权限', 'delete' => '删除'] as $operation => $label)
-                            <x-dropdown-link :data-operate="$operation" hidden href="javascript:void(0)">{{ $label }}</x-dropdown-link>
+                        @foreach(['preview' => '预览原图', 'copies' => '复制其他格式', 'copy' => '复制图片', 'open' => '新窗口打开', 'remove' => '移出当前相册'] as $operation => $label)
+                            <button type="button" class="vi-dropdown-link" data-operate="{{ $operation }}" hidden>{{ $label }}</button>
                         @endforeach
                     </x-slot>
                 </x-dropdown>
             </div>
+        </div>
+        <div class="image-filter-summary" hidden>
+            <span role="status"></span>
+            <button type="button" class="header-button image-clear-filters">清除筛选</button>
         </div>
         <div id="image-upload-notice" class="image-upload-notice vi-message vi-message-success" hidden>
             <p role="status"></p><button type="button" class="header-button image-clear-filters">清除筛选</button>
@@ -87,7 +99,7 @@
                 <div id="images-grid"></div>
                 <div id="image-empty" class="vi-empty" hidden>
                     <span class="vi-empty-icon" aria-hidden="true"><i class="fas fa-inbox"></i></span><p role="status"></p>
-                    <button type="button" class="header-button image-clear-filters" hidden>清除筛选</button>
+                    <button type="button" class="vi-button" id="image-empty-upload">选择图片上传</button>
                 </div>
                 <p id="images-loading" class="image-list-status" role="status" hidden>正在加载图片</p>
                 <button type="button" id="images-more" class="header-button" hidden>加载更多</button>
@@ -95,6 +107,7 @@
         </div>
         <div id="image-selection-mobile" class="image-selection-mobile" aria-label="已选图片操作">
             <strong class="image-selection-count" role="status"></strong>
+            <button type="button" class="header-button image-select-loaded">全选</button>
             <button type="button" class="header-button" data-operate="movements" hidden>移动</button>
             <button type="button" class="header-button" id="image-selection-more" aria-controls="drawer" aria-expanded="false" disabled>更多</button>
         </div>
@@ -123,12 +136,13 @@
                 <option value="all">全部</option><option value="public">公开</option><option value="private">私有</option>
             </select>
             <button type="submit" class="vi-button">应用筛选</button>
+            <button type="reset" class="header-button">重置排序和筛选</button>
         </form>
     </template>
 
     <template id="image-selection-menu-tpl">
         <div class="image-sheet-actions">
-            @foreach(['copy-url' => '复制直链', 'rename' => '重命名', 'detail' => '详细信息', 'permission' => '设置权限', 'remove' => '移出当前相册', 'delete' => '删除'] as $operation => $label)
+            @foreach(['copy-url' => '复制直链', 'copies' => '复制其他格式', 'open' => '新窗口打开', 'rename' => '重命名', 'detail' => '详细信息', 'permission' => '设置权限', 'remove' => '移出当前相册', 'delete' => '删除'] as $operation => $label)
                 <button type="button" class="header-button" data-operate="{{ $operation }}" hidden>{{ $label }}</button>
             @endforeach
         </div>
@@ -176,14 +190,14 @@
             <p role="alert" class="error-message vi-message vi-message-error mb-2 hidden"></p>
             <form class="w-full space-y-2" action="{{ route('user.album.update', ['id' => '__id__']) }}">
                 <input type="text" class="w-full rounded px-2.5 py-1.5 text-sm border-0 bg-gray-200" placeholder="请输入名称" name="name" aria-label="相册名称" >
-                <textarea class="w-full resize-y rounded-md text-sm border-0 bg-gray-200" name="intro" aria-label="相册简介" placeholder="请输入简介" aria-label="相册简介"></textarea>
+                <textarea class="w-full resize-y rounded-md text-sm border-0 bg-gray-200" name="intro" aria-label="相册简介" placeholder="请输入简介"></textarea>
                 <button class="vi-button w-full">确认修改</button>
             </form>
         </div>
     </script>
 
     <script type="text/html" id="image-detail-tpl">
-        <div class="my-4 px-4 space-y-3">
+        <div class="image-detail-fields">
             <div>
                 <span class="text-sm font-semibold">相册名称</span>
                 <p class="my-2 break-words text-gray-700">__album_name__</p>
@@ -217,7 +231,7 @@
                 <p class="my-2 break-words text-gray-600">__md5__</p>
             </div>
             <div>
-                <div class="text-sm font-semibold">SHA-128</div>
+                <div class="text-sm font-semibold">SHA-1</div>
                 <p class="my-2 break-words text-gray-600">__sha1__</p>
             </div>
             <div>

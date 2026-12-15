@@ -1,13 +1,17 @@
 @section('title', '编辑用户')
 
+@include('admin.workspace')
+
 <x-app-layout>
-    <div class="my-6 md:my-9">
+    <div class="admin-workspace admin-editor">
+        <a class="admin-back" href="{{ route('admin.users') }}"><i class="fas fa-arrow-left" aria-hidden="true"></i>用户管理</a>
 
         <div class="mt-5 md:mt-0 md:col-span-2">
-            <form action="{{ route('admin.user.update', ['id' => $user->id ?: '0']) }}" method="POST">
+            <form data-admin-method="put" action="{{ route('admin.user.update', ['id' => $user->id ?: '0']) }}" method="POST">
                 <div class="overflow-hidden rounded-md shadow-custom">
                     <div class="px-4 py-5 bg-white sm:p-6">
                         <div class="grid grid-cols-6 gap-6">
+                            <h2 class="admin-subheading col-span-6">账户与容量</h2>
                             <div class="col-span-6">
                                 <label class="block">
                                     <span class="text-gray-700">选择角色组</span>
@@ -30,9 +34,10 @@
                                 <label for="capacity" class="block text-sm font-medium text-gray-700"><span class="text-red-600">*</span>总容量(kb)</label>
                                 <x-input type="number" id="capacity" name="capacity" step="0.01" value="{{ $user->capacity }}" placeholder="请输入总容量(kb)" />
                             </div>
+                            <h2 class="admin-subheading col-span-6">登录与安全</h2>
                             <div class="col-span-6">
                                 <label for="password" class="block text-sm font-medium text-gray-700">新密码</label>
-                                <x-input type="password" id="password" name="password" value="" placeholder="不修改请留空" />
+                                <x-input type="password" autocomplete="new-password" id="password" name="password" value="" placeholder="不修改请留空" />
                             </div>
                             @if($user->id != Auth::user()->id)
                             <div class="col-span-6">
@@ -44,28 +49,12 @@
                             @endif
                         </div>
                     </div>
-                    <div class="px-4 py-3 bg-gray-50 text-right sm:px-6">
-                        <x-button type="button" class="bg-gray-500" onclick="history.go(-1)">取消</x-button>
+                    <div class="admin-form-actions">
+                        <a class="vi-button vi-button-secondary" href="{{ route('admin.users') }}">取消</a>
                         <x-button>确认保存</x-button>
                     </div>
                 </div>
             </form>
         </div>
     </div>
-
-    @push('scripts')
-        <script>
-            $('form').submit(function (e) {
-                e.preventDefault();
-                axios.put(this.action, $(this).serialize()).then(response => {
-                    if (response.data.status) {
-                        toastr.success(response.data.message);
-                    } else {
-                        toastr.error(response.data.message);
-                    }
-                });
-            });
-        </script>
-    @endpush
-
 </x-app-layout>

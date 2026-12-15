@@ -1,24 +1,19 @@
 @section('title', '编辑储存策略')
 
+@include('admin.workspace')
+
 <x-app-layout>
-    <div class="my-6 md:my-9">
+    <div class="admin-workspace admin-editor">
+        <a class="admin-back" href="{{ route('admin.strategies') }}"><i class="fas fa-arrow-left" aria-hidden="true"></i>储存策略管理</a>
         @include('admin.strategy.tips')
 
         <div class="md:mt-0 md:col-span-2">
-            <form action="{{ route('admin.strategy.update', ['id' => $strategy->id]) }}" method="POST">
+            <form data-admin-method="put" action="{{ route('admin.strategy.update', ['id' => $strategy->id]) }}" method="POST">
                 <div class="overflow-hidden rounded-md">
                     <div class="px-4 py-5 bg-white sm:p-6 space-y-4 shadow-custom">
 
-                        <div class="col-span-6">
-                            <label class="block">
-                                <span class="text-gray-700">选择角色组</span>
-                                <x-select name="groups[]" aria-label="允许的角色组" class="block w-full mt-1 form-multiselect" multiple>
-                                    @foreach(\App\Models\Group::query()->get() as $group)
-                                        <option value="{{ $group->id }}" {{ $strategy->groups->where('id', $group->id)->isNotEmpty() ? 'selected' : '' }}>{{ $group->name }}</option>
-                                    @endforeach
-                                </x-select>
-                            </label>
-                        </div>
+                        <h2 class="admin-subheading">基本信息</h2>
+                        @include('admin.strategy.groups')
 
                         <div class="col-span-6">
                             <label for="name" class="block text-sm font-medium text-gray-700"><span class="text-red-600">*</span>名称</label>
@@ -30,9 +25,10 @@
                             <x-textarea id="intro" name="intro" rows="3" placeholder="请输入简介，可为空">{{ $strategy->intro }}</x-textarea>
                         </div>
 
+                        <h2 class="admin-subheading">储存连接</h2>
                         <div class="col-span-6 sm:col-span-3">
                             <label for="key" class="block text-sm font-medium text-gray-700"><span class="text-red-600">*</span>储存策略</label>
-                            <x-select aria-label="储存驱动" disabled>
+                            <x-select id="key" aria-label="储存驱动" disabled>
                                 @foreach(\App\Models\Strategy::DRIVERS as $key => $driver)
                                     <option value="{{ $key }}" {{ $key === $strategy->key ? 'selected' : '' }}>{{ $driver }}</option>
                                 @endforeach
@@ -280,7 +276,7 @@
                             </div>
                             <div class="col-span-3 sm:col-span-2 mb-4">
                                 <label for="configs[port]" class="block text-sm font-medium text-gray-700"><span class="text-red-600">*</span>连接端口</label>
-                                <x-input type="number" name="configs[port]" id="configs[port]" placeholder="请输入连接端口 21/20" value="20" value="{{ $strategy->configs->get('port') }}" />
+                                <x-input type="number" name="configs[port]" id="configs[port]" placeholder="请输入连接端口 21/20" value="{{ $strategy->configs->get('port') }}" />
                                 <small class="text-gray-500"><i class="fas fa-exclamation-circle"></i> 通常情况下，FTP 的被动模式连接端口为 21，主动模式为 20</small>
                             </div>
                             <div class="col-span-3 sm:col-span-2 mb-4">
@@ -360,28 +356,12 @@
                             </div>
                         @endif
                     </div>
-                    <div class="px-4 py-3 bg-gray-50 text-right sm:px-6">
-                        <x-button type="button" class="bg-gray-500" onclick="history.go(-1)">取消</x-button>
+                    <div class="admin-form-actions">
+                        <a class="vi-button vi-button-secondary" href="{{ route('admin.strategies') }}">取消</a>
                         <x-button>确认修改</x-button>
                     </div>
                 </div>
             </form>
         </div>
     </div>
-
-    @push('scripts')
-        <script>
-            $('form').submit(function (e) {
-                e.preventDefault();
-                axios.put(this.action, $(this).serialize()).then(response => {
-                    if (response.data.status) {
-                        toastr.success(response.data.message);
-                    } else {
-                        toastr.error(response.data.message);
-                    }
-                });
-            });
-        </script>
-    @endpush
-
 </x-app-layout>

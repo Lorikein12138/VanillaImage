@@ -67,7 +67,7 @@
             $drawerMask.stop(true, true).fadeIn(120);
             $drawer.addClass('is-open').prop('inert', false);
             if (this.trigger?.getAttribute('aria-controls') === 'drawer') this.trigger.setAttribute('aria-expanded', 'true');
-            this.background = [...document.querySelectorAll('.workspace-header, .workspace-mobile-nav, .workspace-sidebar, .skip-link, .image-toolbar, .image-gallery, .image-selection-mobile, .image-upload-notice')]
+            this.background = [...document.querySelectorAll('.workspace-header, .workspace-mobile-nav, .workspace-sidebar, .skip-link, .image-toolbar, .image-gallery, .image-selection-mobile, .image-upload-notice, .image-filter-summary')]
                 .filter(element => !element.inert);
             this.background.forEach(element => { element.inert = true; });
             $('#drawer-title').text(title);
@@ -183,7 +183,7 @@
             const empty = $photos.children(IMAGES_ITEM).length === 0;
             $('#image-empty').prop('hidden', !empty).find('p')
                 .text(hasFilters() ? '没有符合筛选条件的图片' : '这里还没有图片');
-            $('#image-empty .image-clear-filters').prop('hidden', !hasFilters());
+            $('#image-empty-upload').prop('hidden', hasFilters());
             return true;
         } catch (error) {
             if (!request.signal.aborted) {
@@ -252,6 +252,8 @@
                     for (const album of albums) {
                         const item = $($('#albums-item-tpl').html()).attr({'data-id': album.id, title: album.intro}).data('json', album);
                         item.find('.name').text(album.name);
+                        item.find('.update').attr('aria-label', `编辑相册 ${album.name}`);
+                        item.find('.delete').attr('aria-label', `删除相册 ${album.name}`);
                         item.find('.album-count').text(album.image_num + ' 张');
                         item.find('.album-select').attr('aria-pressed', String(album.id === selectedAlbum.id));
                         if (moveSelection) item.find('.album-actions').prop('hidden', true);
@@ -263,6 +265,7 @@
             $albums.on('click', '.album-select', function () {
                 const album = $(this).closest(ALBUM_ITEM).data('json') || {};
                 if (moveSelection) {
+                    const choices = $albums.find('.album-select').prop('disabled', true);
                     axios.put(routes.movement, {
                         selected: moveSelection,
                         id: album.id ?? null,
@@ -273,7 +276,8 @@
                         resetImages();
                         restoreFocus(trigger);
                         toastr.success(data.message);
-                    }).catch(() => toastr.error('移动失败，请重试'));
+                    }).catch(() => toastr.error('移动失败，请重试'))
+                        .finally(() => choices.prop('disabled', false));
                     return;
                 }
                 if (selectedAlbum.id !== album.id) {
@@ -307,13 +311,12 @@
             $albums.off('click', '.delete').on('click', '.delete', function (e) {
                 e.stopPropagation();
                 Swal.fire({
-                    title: '确认删除该相册?',
-                    text: "删除后相册中的图片将会被移出。",
+                    title: '删除相册？',
+                    text: `「${$(this).closest(ALBUM_ITEM).find('.name').text()}」中的图片将移至未分类。`,
                     icon: 'warning',
                     showCancelButton: true,
-                    confirmButtonColor: '#3085d6',
-                    cancelButtonColor: '#d33',
-                    confirmButtonText: '确认',
+                    confirmButtonText: '删除相册',
+                    cancelButtonText: '取消',
                 }).then((result) => {
                     if (result.isConfirmed) {
                         let id = $(this).closest(ALBUM_ITEM).data('id');
@@ -326,49 +329,54 @@
                             } else {
                                 toastr.error(response.data.message);
                             }
-                        });
+                        }).catch(() => toastr.error('删除相册失败，请重试'));
                     }
                 })
             });
 
-            // confirm create
-            $albums.off('submit', CREATE_ID + ' form').on('submit', CREATE_ID + ' form', function (e) {
-                e.preventDefault();
-                let $form = $(this);
-                axios.post($form.attr('action'), $form.serialize()).then(response => {
-                    let $errorMessage = $albums.find(CREATE_ID + ' .error-message').html('').hide();
-                    if (response.data.status) {
-                        $form.get(0).reset();
-                        resetAlbums()
-                    } else {
-                        $errorMessage.text(response.data.message).show();
+            $albums.on('submit', 'form', async function (event) {
+                event.preventDefault();
+                const form = $(this);
+                const submit = form.find('button');
+                if (submit.prop('disabled')) return;
+                const editing = form.closest(UPDATE_ID);
+                const error = form.siblings('.error-message').addClass('hidden');
+                const payload = form.serialize();
+                submit.prop('disabled', true);
+                form.find('input, textarea').prop('readOnly', true);
+                try {
+                    const response = await axios.request({
+                        url: this.action, method: editing.length ? 'put' : 'post', data: payload,
+                    });
+                    if (!this.isConnected || !$drawer.hasClass('is-open')) return;
+                    if (!response.data.status) {
+                        error.text(response.data.message).removeClass('hidden');
+                        return;
                     }
-                });
-            });
-
-            // confirm update
-            $albums.off('submit', UPDATE_ID + ' form').on('submit', UPDATE_ID + ' form', function (e) {
-                e.preventDefault();
-                let $form = $(this);
-                axios.put($form.attr('action'), $form.serialize()).then(response => {
-                    let $errorMessage = $albums.find(UPDATE_ID + ' .error-message').html('').hide();
-                    if (response.data.status) {
-                        let $editContainer = $(this).closest(UPDATE_ID);
-                        const album = $albums.find(`>[data-id=${$editContainer.data('id')}]`);
-                        const data = album.data('json');
-                        data.name = $form.find('input').val();
-                        data.intro = $form.find('textarea').val();
-                        album.attr('title', data.intro).find('.name').text(data.name);
-                        if (data.id === selectedAlbum.id) {
-                            selectedAlbum = data;
-                            updateAlbumLabels();
-                        }
-                        $editContainer.remove();
-                        album.find('.update').trigger('focus');
-                    } else {
-                        $errorMessage.text(response.data.message).show();
+                    if (!editing.length) {
+                        this.reset();
+                        resetAlbums();
+                        return;
                     }
-                });
+                    const album = $albums.find(`>[data-id=${editing.data('id')}]`);
+                    const data = album.data('json');
+                    data.name = this.elements.name.value;
+                    data.intro = this.elements.intro.value;
+                    album.attr('title', data.intro).find('.name').text(data.name);
+                    album.find('.update').attr('aria-label', `编辑相册 ${data.name}`);
+                    album.find('.delete').attr('aria-label', `删除相册 ${data.name}`);
+                    if (data.id === selectedAlbum.id) {
+                        selectedAlbum = data;
+                        updateAlbumLabels();
+                    }
+                    editing.remove();
+                    album.find('.update').trigger('focus');
+                } catch (exception) {
+                    error.text(exception.response?.data?.message || '相册保存失败，请重试').removeClass('hidden');
+                } finally {
+                    submit.prop('disabled', false);
+                    form.find('input, textarea').prop('readOnly', false);
+                }
             });
         }, trigger);
     }
@@ -376,9 +384,17 @@
     function applyFilters(changes) {
         resetImages(changes);
         $('#image-order-value').text(orderLabels[filters.order]);
-        $('.image-order-option').each(function () {
+        $('[data-image-order]').each(function () {
             this.setAttribute('aria-pressed', String(this.dataset.imageOrder === filters.order));
         });
+        $('[data-image-permission]').each(function () {
+            this.setAttribute('aria-pressed', String(this.dataset.imagePermission === filters.permission));
+        });
+        const summary = [
+            filters.keyword && `搜索「${filters.keyword}」`,
+            filters.permission !== 'all' && permissionLabels[filters.permission],
+        ].filter(Boolean).join(' · ');
+        $('.image-filter-summary').prop('hidden', !summary).find('span').text(summary).attr('title', summary);
         $('#image-permission-value').text(permissionLabels[filters.permission]);
         $('#image-filter-toggle').toggleClass('header-button-accent', hasFilters() || filters.order !== 'newest');
     }
@@ -403,6 +419,11 @@
             const form = document.getElementById('image-filters');
             form.elements.order.value = filters.order;
             form.elements.permission.value = filters.permission;
+            form.addEventListener('reset', () => {
+                $('#search').val('');
+                applyFilters({order: 'newest', permission: 'all', keyword: ''});
+                drawer.close();
+            });
             form.addEventListener('submit', event => {
                 event.preventDefault();
                 applyFilters({order: form.elements.order.value, permission: form.elements.permission.value});
@@ -484,13 +505,13 @@
     }
 
     $(document).keydown(e => {
-        if ($scroll.closest('[inert]').length || viewer.isShown || Swal.isVisible() || document.querySelector('dialog[open], .vi-dialog[aria-modal=true]:not([inert])')) return;
-        if (e.key === 'Escape' && mobileSelecting) {
+        if ($scroll.closest('[inert]').length || viewer.isShown || Swal.isVisible() || document.body.classList.contains('vi-dialog-open') || document.querySelector('dialog[open]')) return;
+        if (e.key === 'Escape' && (mobileSelecting || ds.getSelection().length) && !e.isDefaultPrevented()) {
             cancelSelection();
         }
-        if (e.key?.toLowerCase() === 'a' && (e.altKey || e.metaKey) && !$(e.target).closest('input, textarea, select, [contenteditable=true]').length) {
+        if (e.key?.toLowerCase() === 'a' && (e.altKey || e.metaKey || e.ctrlKey) && !$(e.target).closest('input, textarea, select, [contenteditable=true]').length) {
             e.preventDefault();
-            ds.setSelection($(IMAGES_ITEM));
+            selectLoaded();
         }
     });
 
@@ -503,7 +524,7 @@
         if (page < lastPage && !$('#images-more').data('retry') && this.scrollTop + this.clientHeight >= this.scrollHeight - 40) fetchImages();
     });
 
-    $('#image-upload').on('click', function () {
+    $('#image-upload, #image-empty-upload').on('click', function () {
         const workspace = document.querySelector('[data-upload-workspace="embedded"]')?.uploadWorkspace;
         workspace?.open({albumId: Number(selectedAlbum.id || 0), albumName: albumName(), trigger: this});
     });
@@ -539,17 +560,19 @@
         $workbench.toggleClass('has-selection', selected.length > 0)
             .toggleClass('is-selecting', mobileSelecting);
         $('.image-selection-count').text(`已选 ${selected.length} 张`);
+        $('.image-select-loaded').prop('disabled', selected.length === $photos.children(IMAGES_ITEM).length);
         $('#image-select-toggle').attr('aria-pressed', String(mobileSelecting)).text(mobileSelecting ? '取消' : '选择');
         $('#image-selection-more').prop('disabled', !selected.length);
         $workbench.find('[data-operate]').prop('hidden', true);
-        $photos.find('.image-selector').attr('aria-pressed', 'false');
-        $(selected).find('.image-selector').attr('aria-pressed', 'true');
+        const selectedCards = new Set(selected);
         $photos.children(IMAGES_ITEM).each(function () {
             const $card = $(this);
+            const pressed = String(selectedCards.has(this));
+            $card.find('.image-selector').attr('aria-pressed', pressed);
             const filename = $card.data('json').filename;
             const mask = $card.find('.image-mask');
             if (mobileSelecting) {
-                mask.attr({'aria-label': `选择图片 ${filename}`, 'aria-pressed': String(selected.includes(this))});
+                mask.attr({'aria-label': `选择图片 ${filename}`, 'aria-pressed': pressed});
             } else {
                 mask.removeAttr('aria-pressed').attr('aria-label', `预览原图 ${filename} ${$card.find('.date').text()}`);
             }
@@ -559,7 +582,7 @@
             operates = ['copy-url', 'preview', 'copy', 'copies', 'open', 'movements', 'permission', 'detail', 'rename', 'delete'];
         }
         if (selected.length > 1) {
-            operates = ['movements', 'permission', 'delete'];
+            operates = ['copy-url', 'copies', 'movements', 'permission', 'delete'];
         }
         if (selected.length && selectedAlbum.id !== undefined) {
             operates.push('remove');
@@ -574,6 +597,15 @@
         restoreFocus(null);
     }
 
+    function selectLoaded() {
+        const cards = $photos.children(IMAGES_ITEM).get();
+        if (!cards.length) return;
+        mobileSelecting = mobileViewport.matches;
+        ds.setSelection(cards);
+        bindOperates();
+    }
+
+    $('.image-select-loaded').on('click', selectLoaded);
     $('#image-deselect').on('click', cancelSelection);
     $('#image-select-toggle').on('click', () => {
         if (mobileSelecting) return cancelSelection();
@@ -632,7 +664,7 @@
     }, true);
     scroll.addEventListener('mousedown', event => {
         suppressClick = false;
-        if (event.button !== 0 || mobileViewport.matches || Date.now() < handledTouchUntil || event.target.closest('.image-selector, #images-more')) {
+        if (event.button !== 0 || mobileViewport.matches || Date.now() < handledTouchUntil || event.target.closest('.image-selector, #images-more, #image-empty-upload')) {
             event.stopPropagation();
             return;
         }
@@ -669,8 +701,17 @@
         }
         suppressClick = false;
     }, true);
-    ds.subscribe('elementselect', _ => bindOperates());
-    ds.subscribe('elementunselect', _ => bindOperates());
+    // Dragging or selecting a whole page emits one event per thumbnail.
+    let pendingSelectionFrame = null;
+    function scheduleSelectionUpdate() {
+        if (pendingSelectionFrame !== null) return;
+        pendingSelectionFrame = requestAnimationFrame(() => {
+            pendingSelectionFrame = null;
+            bindOperates();
+        });
+    }
+    ds.subscribe('elementselect', scheduleSelectionUpdate);
+    ds.subscribe('elementunselect', scheduleSelectionUpdate);
 
     $photos.on('click', '.image-selector', function (event) {
         event.stopPropagation();
@@ -885,12 +926,12 @@
             text: '复制链接',
             subMenu: [
                 {
-                    text: 'Url',
+                    text: '直链',
                     classes: ['copy'],
                     attributes: {"data-link-type": "url"},
                 },
                 {
-                    text: 'Html',
+                    text: 'HTML',
                     classes: ['copy'],
                     attributes: {"data-link-type": "html"},
                 },
@@ -905,12 +946,12 @@
                     attributes: {"data-link-type": "markdown"},
                 },
                 {
-                    text: 'Markdown with link',
+                    text: 'Markdown（含链接）',
                     classes: ['copy'],
                     attributes: {"data-link-type": "markdown_with_link"},
                 },
                 {
-                    text: 'Thumbnail url',
+                    text: '缩略图链接',
                     classes: ['copy'],
                     attributes: {"data-link-type": "thumbnail_url"},
                 },
@@ -978,7 +1019,7 @@
     // the operates functions
     $workbench.on('click', '[data-operate]', function () {
         let operate = $(this).data('operate');
-        let selected = ds.getSelection();
+        const selected = ds.getSelection();
         let trigger = this;
 
         if (selected.length === 0 && operate !== 'refresh') {
@@ -990,12 +1031,21 @@
             drawer.close();
         }
 
+        const copySelected = (format) => {
+            const values = selected.map(card => {
+                const image = $(card).data('json');
+                return format === 'url' ? image.url : image.links?.[format];
+            });
+            if (values.some(value => !value)) return Promise.reject(new Error('图片缺少链接'));
+            return writeClipboard(values.join('\n'));
+        };
         switch (operate) {
             case 'preview':
                 openPreview(selected[0], this.closest('.vi-dropdown')?.querySelector('[aria-expanded]') ?? this);
                 break;
             case 'copy-url':
-                copyDirectLink(selected[0]);
+                copySelected('url').then(() => toastr.success(`已复制 ${selected.length} 条直链`))
+                    .catch(() => toastr.error('复制失败'));
                 break;
             case 'copy':
                 actions.copy.action(selected[0]);
@@ -1006,8 +1056,8 @@
             case 'copies': {
                 const formats = Object.fromEntries(actions.copies.subMenu.map((format) =>
                     [format.attributes['data-link-type'], format.text]));
-                Swal.fire({title: '复制链接', input: 'select', inputOptions: formats, confirmButtonText: '复制',
-                    preConfirm: (value) => writeClipboard($(selected[0]).data('json').links[value])
+                Swal.fire({title: '复制链接', input: 'select', inputOptions: formats, confirmButtonText: '复制', showCancelButton: true,
+                    preConfirm: (value) => copySelected(value)
                         .catch(() => { Swal.showValidationMessage('复制失败'); }),
                 }).then((result) => { if (result.isConfirmed) toastr.success('复制成功'); });
                 break;
