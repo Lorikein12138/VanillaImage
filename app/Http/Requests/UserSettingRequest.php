@@ -17,7 +17,11 @@ class UserSettingRequest extends FormRequest
             'password' => 'nullable|between:6,32',
             'configs' => 'array',
             'configs.default_album' => 'required|numeric',
-            'configs.default_strategy' => 'required|numeric',
+            'configs.default_strategy' => ['bail', 'required', 'integer', function ($attribute, $value, $fail) {
+                if ((int) $value !== 0 && ! $this->user()->group?->strategies()->whereKey($value)->exists()) {
+                    $fail('默认策略选择错误');
+                }
+            }],
             'configs.default_permission' => 'required|in:1,0',
             'configs.pasted_action' => 'required|in:1,2',
             'configs.is_auto_clear_preview' => 'nullable|boolean'
@@ -35,7 +39,7 @@ class UserSettingRequest extends FormRequest
             'configs.default_album.required' => '默认相册选择错误',
             'configs.default_album.numeric' => '默认相册选择错误',
             'configs.default_strategy.required' => '默认策略选择错误',
-            'configs.default_strategy.numeric' => '默认策略选择错误',
+            'configs.default_strategy.integer' => '默认策略选择错误',
             'configs.default_permission.required' => '权限值选择错误',
             'configs.default_permission.in' => '权限值不正确',
             'configs.pasted_action.required' => '粘贴动作值选择错误',

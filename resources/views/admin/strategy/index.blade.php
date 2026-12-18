@@ -21,13 +21,15 @@
                 <td class="px-6 py-4 whitespace-nowrap name">{{ $strategy->name }}</td>
                 <td class="px-6 py-4 whitespace-nowrap">
                     <span class="vi-badge">
-                        {{ \App\Models\Strategy::DRIVERS[$strategy->key] }}
+                        {{ \App\Models\Strategy::DRIVERS[$strategy->key] ?? '已停止支持' }}
                     </span>
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap">{{ $strategy->images_count }}</td>
                 <td class="px-6 py-4 whitespace-nowrap">{{ \App\Utils::formatSize($strategy->images_sum_size * 1024) }}</td>
                 <td class="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
-                    <a href="{{ route('admin.strategy.edit', ['id' => $strategy->id]) }}" class="text-indigo-600 hover:text-indigo-900">编辑</a>
+                    @if(isset(\App\Models\Strategy::DRIVERS[$strategy->key]))
+                        <a href="{{ route('admin.strategy.edit', ['id' => $strategy->id]) }}" class="text-indigo-600 hover:text-indigo-900">编辑</a>
+                    @endif
                     <button type="button" data-operate="delete" data-delete-url="{{ route('admin.strategy.delete', ['id' => $strategy->id]) }}"
                                 data-delete-title="删除储存策略「{{ $strategy->name }}」？" data-delete-message="仅关联此策略的角色组将无法上传，现有图片也将无法在系统内预览。"
                                 class="text-red-600 hover:text-red-900">删除</button>

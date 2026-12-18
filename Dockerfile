@@ -6,7 +6,8 @@ RUN set -eux; \
     apt-get update; \
     apt-get install -y --no-install-recommends ca-certificates curl unzip fonts-dejavu-core \
         libmagickwand-dev libonig-dev libzip-dev libxml2-dev; \
-    docker-php-ext-install -j2 bcmath exif ftp mbstring pdo_mysql simplexml zip
+    php --ri SimpleXML; \
+    TERM=xterm docker-php-ext-install -j2 bcmath exif ftp mbstring pdo_mysql zip
 
 # PHP 8.6 removed the Zend XtOffsetOf alias for the standard C offsetof macro.
 RUN set -eux; \
@@ -16,8 +17,7 @@ RUN set -eux; \
     tar -xzf /tmp/imagick.tgz -C /usr/src/php/ext/imagick --strip-components=1 imagick-3.8.1; \
     rm /tmp/imagick.tgz; \
     sed -i s/XtOffsetOf/offsetof/g /usr/src/php/ext/imagick/imagick.c /usr/src/php/ext/imagick/php_imagick_defs.h; \
-    docker-php-ext-install -j2 imagick; \
-    docker-php-ext-enable imagick; \
+    TERM=xterm docker-php-ext-install -j2 imagick; \
     a2enmod rewrite headers; \
     rm -rf /var/lib/apt/lists/*
 COPY --from=composer /usr/bin/composer /usr/local/bin/composer
@@ -26,6 +26,10 @@ WORKDIR /var/www/html
 FROM runtime AS dependencies
 COPY composer.json composer.lock ./
 RUN composer install --no-interaction --no-progress --prefer-dist --no-dev --no-scripts --optimize-autoloader
+
+FROM runtime AS test-dependencies
+COPY composer.json composer.lock ./
+RUN composer install --no-interaction --no-progress --prefer-dist --no-scripts --no-autoloader
 
 FROM runtime AS source
 COPY artisan .env.example ./
@@ -45,12 +49,13 @@ COPY public/favicon.ico public/index.php public/mix-manifest.json public/robots.
 COPY LICENSE ./
 
 FROM source AS tests
+COPY --from=test-dependencies /var/www/html/vendor ./vendor
 COPY composer.json composer.lock ./
-RUN composer install --no-interaction --no-progress --prefer-dist --no-scripts
 COPY phpunit.xml ./
 COPY tests/ ./tests/
 COPY docker/imagemagick-policy.xml /etc/ImageMagick-7/policy.xml
-RUN mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs storage/app/uploads
+RUN composer dump-autoload --no-interaction --no-scripts \
+    && mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs storage/app/uploads
 CMD ["vendor/bin/phpunit"]
 
 FROM source AS app
