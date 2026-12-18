@@ -64,15 +64,30 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Enable Docker containerd image store
+        shell: bash
+        run: |
+          config=$(mktemp)
+          trap 'rm -f "$config" "$config.updated"' EXIT
+          if sudo test -f /etc/docker/daemon.json; then
+            sudo cat /etc/docker/daemon.json > "$config"
+          else
+            printf '{}\n' > "$config"
+          fi
+          jq -e '.features = (.features // {}) | .features["containerd-snapshotter"] = true' "$config" > "$config.updated"
+          sudo tee /etc/docker/daemon.json < "$config.updated" > /dev/null
+          rm -f "$config.updated"
+          sudo systemctl restart docker
+          docker info --format '{{json .DriverStatus}}' | jq -e 'any(.[]; . == ["driver-type", "io.containerd.snapshotter.v1"])'
+          docker buildx inspect default | grep -E '^Driver:[[:space:]]+docker$'
       - name: Build PHPUnit image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         env:
           DOCKER_BUILD_RECORD_UPLOAD: 'false'
         with:
+          builder: default
           context: .
           target: tests
-          load: true
           tags: vanillaimage-checks-tests
           cache-from: |
             type=gha,scope=vanillaimage-tests
@@ -88,14 +103,29 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Enable Docker containerd image store
+        shell: bash
+        run: |
+          config=$(mktemp)
+          trap 'rm -f "$config" "$config.updated"' EXIT
+          if sudo test -f /etc/docker/daemon.json; then
+            sudo cat /etc/docker/daemon.json > "$config"
+          else
+            printf '{}\n' > "$config"
+          fi
+          jq -e '.features = (.features // {}) | .features["containerd-snapshotter"] = true' "$config" > "$config.updated"
+          sudo tee /etc/docker/daemon.json < "$config.updated" > /dev/null
+          rm -f "$config.updated"
+          sudo systemctl restart docker
+          docker info --format '{{json .DriverStatus}}' | jq -e 'any(.[]; . == ["driver-type", "io.containerd.snapshotter.v1"])'
+          docker buildx inspect default | grep -E '^Driver:[[:space:]]+docker$'
       - name: Build production image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         env:
           DOCKER_BUILD_RECORD_UPLOAD: 'false'
         with:
+          builder: default
           context: .
-          load: true
           tags: vanillaimage-checks-image
           cache-from: type=gha,scope=vanillaimage-production
           cache-to: type=gha,scope=vanillaimage-production,mode=max,ignore-error=true,timeout=2m
