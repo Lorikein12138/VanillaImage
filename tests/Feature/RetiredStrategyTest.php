@@ -3,11 +3,13 @@
 namespace Tests\Feature;
 
 use App\Enums\StrategyKey;
+use App\Models\Group;
 use App\Models\Image;
 use App\Models\Strategy;
 use App\Models\User;
 use App\Services\Storage\FilesystemFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\View;
 use League\Flysystem\FilesystemException;
 use Tests\TestCase;
 
@@ -21,6 +23,10 @@ class RetiredStrategyTest extends TestCase
         $admin->is_adminer = true;
         $admin->save();
         $this->actingAs($admin);
+        View::composer('*', function ($view) {
+            $view->with('_is_notice', false);
+            $view->with('_group', auth()->user()?->group ?? Group::query()->where('is_guest', true)->first());
+        });
 
         $legacy = Strategy::query()->create([
             'key' => 5,
