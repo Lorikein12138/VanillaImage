@@ -37,6 +37,7 @@ class StrategyController extends Controller
     {
         /** @var Strategy $strategy */
         $strategy = Strategy::query()->findOrFail($request->route('id'));
+        abort_unless(isset(Strategy::DRIVERS[$strategy->key]), 403, '此储存策略已停止支持');
         return view('admin.strategy.edit', compact('strategy'));
     }
 
@@ -60,7 +61,11 @@ class StrategyController extends Controller
         try {
             DB::transaction(function () use ($request, $validated) {
                 Strategy::lockStorage();
-                $this->save(Strategy::query()->findOrFail($request->route('id')), $validated);
+                $strategy = Strategy::query()->findOrFail($request->route('id'));
+                if (! isset(Strategy::DRIVERS[$strategy->key])) {
+                    throw new InvalidArgumentException('此储存策略已停止支持');
+                }
+                $this->save($strategy, $validated);
             }, 3);
         } catch (InvalidArgumentException $e) {
             return $this->fail($e->getMessage());

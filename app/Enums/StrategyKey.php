@@ -16,8 +16,7 @@ final class StrategyKey
     /** @var int 腾讯云 Cos */
     const Cos = 4;
 
-    /** @var int 七牛云 Kodo */
-    const Kodo = 5;
+    // ID 5 is retired. Existing strategy records may still reference it.
 
     /** @var int 又拍云 Uss */
     const Uss = 6;

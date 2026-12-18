@@ -96,6 +96,7 @@ class Group extends Model
 
     public function strategies(): BelongsToMany
     {
-        return $this->belongsToMany(Strategy::class, 'group_strategy', 'group_id', 'strategy_id');
+        return $this->belongsToMany(Strategy::class, 'group_strategy', 'group_id', 'strategy_id')
+            ->whereIn('strategies.key', array_keys(Strategy::DRIVERS));
     }
 }

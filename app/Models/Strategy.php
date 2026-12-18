@@ -51,7 +51,6 @@ class Strategy extends Model
         StrategyKey::S3 => 'AWS S3',
         StrategyKey::Oss => '阿里云 OSS',
         StrategyKey::Cos => '腾讯云 COS',
-        StrategyKey::Kodo => '七牛云 Kodo',
         StrategyKey::Uss => '又拍云 USS',
         StrategyKey::Sftp => 'SFTP',
         StrategyKey::Ftp => 'FTP',

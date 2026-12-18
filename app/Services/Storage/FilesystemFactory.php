@@ -5,13 +5,13 @@ namespace App\Services\Storage;
 use App\Enums\StrategyKey;
 use App\Enums\Strategy\CosOption;
 use App\Enums\Strategy\FtpOption;
-use App\Enums\Strategy\KodoOption;
 use App\Enums\Strategy\MinioOption;
 use App\Enums\Strategy\OssOption;
 use App\Enums\Strategy\S3Option;
 use App\Enums\Strategy\SftpOption;
 use App\Enums\Strategy\UssOption;
 use App\Enums\Strategy\WebDavOption;
+use App\Exceptions\UnsupportedStorageDriver;
 use App\Models\Strategy;
 use App\Services\LocalMedia;
 use Aws\S3\S3Client;
@@ -26,7 +26,6 @@ use League\Flysystem\PhpseclibV3\SftpConnectionProvider;
 use League\Flysystem\WebDAV\WebDAVAdapter;
 use OSS\OssClient;
 use Overtrue\Flysystem\Cos\CosAdapter;
-use Overtrue\Flysystem\Qiniu\QiniuAdapter;
 use Sabre\DAV\Client;
 use WispX\Flysystem\Upyun\UpyunAdapter;
 use Zing\Flysystem\Oss\OssAdapter;
@@ -68,12 +67,6 @@ final readonly class FilesystemFactory
             StrategyKey::Cos => new CosAdapter($configs->only([
                 CosOption::AppId, CosOption::SecretId, CosOption::SecretKey, CosOption::Region, CosOption::Bucket,
             ])->toArray()),
-            StrategyKey::Kodo => new QiniuAdapter(
-                accessKey: $configs->get(KodoOption::AccessKey),
-                secretKey: $configs->get(KodoOption::SecretKey),
-                bucket: $configs->get(KodoOption::Bucket),
-                domain: $configs->get(KodoOption::Url),
-            ),
             StrategyKey::Uss => new UpyunAdapter(
                 service: $configs->get(UssOption::Service),
                 operator: $configs->get(UssOption::Operator),
@@ -121,6 +114,7 @@ final readonly class FilesystemFactory
                 ]),
                 bucket: $configs->get(MinioOption::Bucket),
             ),
+            default => throw new UnsupportedStorageDriver('此储存驱动已停止支持或不存在'),
         };
     }
 }

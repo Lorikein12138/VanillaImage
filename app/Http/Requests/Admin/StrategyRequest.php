@@ -6,6 +6,7 @@ use App\Enums\StrategyKey;
 use App\Http\Requests\FormRequest;
 use App\Models\Strategy;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\Rule;
 
 class StrategyRequest extends FormRequest
 {
@@ -52,7 +53,7 @@ class StrategyRequest extends FormRequest
             'groups' => 'array',
             'name' => 'required|max:60',
             'intro' => 'max:2000',
-            'key' => 'required|integer',
+            'key' => ['required', 'integer', Rule::in(array_keys(Strategy::DRIVERS))],
             'configs.url' => ['required', 'url'],
             'configs.queries' => '',
         ];
@@ -91,11 +92,6 @@ class StrategyRequest extends FormRequest
                 'configs.region' => 'required',
                 'configs.bucket' => 'required',
             ],
-            StrategyKey::Kodo => [
-                'configs.access_key' => 'required',
-                'configs.secret_key' => 'required',
-                'configs.bucket' => 'required',
-            ],
             StrategyKey::Uss => [
                 'configs.service' => 'required',
                 'configs.operator' => 'required',
@@ -132,6 +128,7 @@ class StrategyRequest extends FormRequest
                 'configs.region' => '',
                 'configs.bucket' => 'required',
             ],
+            default => [],
         });
     }
 
@@ -169,11 +166,6 @@ class StrategyRequest extends FormRequest
                 'configs.region' => '所属地域',
                 'configs.bucket' => '储存桶名称',
             ],
-            StrategyKey::Kodo => [
-                'configs.access_key' => 'AccessKey',
-                'configs.secret_key' => 'SecretKey',
-                'configs.bucket' => 'Bucket',
-            ],
             StrategyKey::Uss => [
                 'configs.service' => '服务名称',
                 'configs.operator' => '操作员名称',
@@ -210,6 +202,7 @@ class StrategyRequest extends FormRequest
                 'configs.region' => '区域',
                 'configs.bucket' => 'Bucket 名称',
             ],
+            default => [],
         });
     }
 }

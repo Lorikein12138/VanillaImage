@@ -156,31 +156,6 @@
                         </div>
                         @endif
 
-                        @if($strategy->key === \App\Enums\StrategyKey::Kodo)
-                        <div class="col-span-6 mb-4" data-driver="{{ \App\Enums\StrategyKey::Kodo }}">
-                            <div class="col-span-3 sm:col-span-2 mb-4">
-                                <label for="configs[url]" class="block text-sm font-medium text-gray-700"><span class="text-red-600">*</span>访问域名</label>
-                                <x-input type="url" name="configs[url]" id="configs[url]" placeholder="请输入图片访问域名 http(s)://" value="{{ $strategy->configs->get('url') }}" />
-                            </div>
-                            <div class="col-span-3 sm:col-span-2 mb-4">
-                                <label for="configs[queries]" class="block text-sm font-medium text-gray-700">URL Queries</label>
-                                <x-input type="text" name="configs[queries]" id="configs[queries]" placeholder="请输入 url 额外参数" value="{{ $strategy->configs->get('queries') }}" />
-                            </div>
-                            <div class="col-span-3 sm:col-span-2 mb-4">
-                                <label for="configs[access_key]" class="block text-sm font-medium text-gray-700"><span class="text-red-600">*</span>AccessKey</label>
-                                <x-input type="text" name="configs[access_key]" id="configs[access_key]" placeholder="请输入 AccessKey" value="{{ $strategy->configs->get('access_key') }}" />
-                            </div>
-                            <div class="col-span-3 sm:col-span-2 mb-4">
-                                <label for="configs[secret_key]" class="block text-sm font-medium text-gray-700"><span class="text-red-600">*</span>SecretKey</label>
-                                <x-input type="password" name="configs[secret_key]" id="configs[secret_key]" placeholder="请输入 SecretKey" value="{{ $strategy->configs->get('secret_key') }}" />
-                            </div>
-                            <div class="col-span-3 sm:col-span-2 mb-4">
-                                <label for="configs[bucket]" class="block text-sm font-medium text-gray-700"><span class="text-red-600">*</span>Bucket</label>
-                                <x-input type="text" name="configs[bucket]" id="configs[bucket]" placeholder="请输入 Bucket" value="{{ $strategy->configs->get('bucket') }}" />
-                            </div>
-                        </div>
-                        @endif
-
                         @if($strategy->key === \App\Enums\StrategyKey::Uss)
                         <div class="col-span-6 mb-4" data-driver="{{ \App\Enums\StrategyKey::Uss }}">
                             <div class="col-span-3 sm:col-span-2 mb-4">

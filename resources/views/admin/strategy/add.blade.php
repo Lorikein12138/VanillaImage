@@ -145,29 +145,6 @@
                             </div>
                         </div>
 
-                        <div class="col-span-6 mb-4" hidden data-driver="{{ \App\Enums\StrategyKey::Kodo }}">
-                            <div class="col-span-3 sm:col-span-2 mb-4">
-                                <label for="kodo-configs[url]" class="block text-sm font-medium text-gray-700"><span class="text-red-600">*</span>访问域名</label>
-                                <x-input type="url" name="configs[url]" id="kodo-configs[url]" placeholder="请输入图片访问域名 http(s)://" />
-                            </div>
-                            <div class="col-span-3 sm:col-span-2 mb-4">
-                                <label for="kodo-configs[queries]" class="block text-sm font-medium text-gray-700">URL Queries</label>
-                                <x-input type="text" name="configs[queries]" id="kodo-configs[queries]" placeholder="请输入 url 额外参数" />
-                            </div>
-                            <div class="col-span-3 sm:col-span-2 mb-4">
-                                <label for="kodo-configs[access_key]" class="block text-sm font-medium text-gray-700"><span class="text-red-600">*</span>AccessKey</label>
-                                <x-input type="text" name="configs[access_key]" id="kodo-configs[access_key]" placeholder="请输入 AccessKey" />
-                            </div>
-                            <div class="col-span-3 sm:col-span-2 mb-4">
-                                <label for="kodo-configs[secret_key]" class="block text-sm font-medium text-gray-700"><span class="text-red-600">*</span>SecretKey</label>
-                                <x-input type="password" name="configs[secret_key]" id="kodo-configs[secret_key]" placeholder="请输入 SecretKey" />
-                            </div>
-                            <div class="col-span-3 sm:col-span-2 mb-4">
-                                <label for="kodo-configs[bucket]" class="block text-sm font-medium text-gray-700"><span class="text-red-600">*</span>Bucket</label>
-                                <x-input type="text" name="configs[bucket]" id="kodo-configs[bucket]" placeholder="请输入 Bucket" />
-                            </div>
-                        </div>
-
                         <div class="col-span-6 mb-4" hidden data-driver="{{ \App\Enums\StrategyKey::Uss }}">
                             <div class="col-span-3 sm:col-span-2 mb-4">
                                 <label for="uss-configs[url]" class="block text-sm font-medium text-gray-700"><span class="text-red-600">*</span>访问域名</label>
