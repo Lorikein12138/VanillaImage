@@ -19,6 +19,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#F7F4ED">
+    <meta name="robots" content="noindex, follow">
     <title>{{ $status }} · {{ $title }}</title>
     @include('layouts.assets')
 </head>

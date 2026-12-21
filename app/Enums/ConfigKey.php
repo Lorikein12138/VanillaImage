@@ -25,6 +25,12 @@ final class ConfigKey
     /** @var string 站点描述 */
     const SiteDescription = 'site_description';
 
+    const SeoTitle = 'seo_title';
+
+    const SeoCanonicalUrl = 'seo_canonical_url';
+
+    const SeoIndexImages = 'seo_index_images';
+
     /** @var string 站点公告 */
     const SiteNotice = 'site_notice';
 

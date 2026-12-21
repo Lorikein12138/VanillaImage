@@ -23,6 +23,7 @@ use App\Http\Controllers\User\ImageController;
 use App\Http\Controllers\User\AlbumController;
 use App\Http\Controllers\Common\GalleryController;
 use App\Http\Controllers\Common\ApiController;
+use App\Http\Controllers\Common\SeoController;
 
 use App\Http\Controllers\Admin\ConsoleController as AdminConsoleController;
 use App\Http\Controllers\Admin\GroupController as AdminGroupController;
@@ -37,6 +38,11 @@ Route::get('/', fn () => view('welcome'))
     ->middleware(CheckIsEnableGuestUpload::class);
 
 Route::any('install', InstallController::class)->name('install');
+Route::get('robots.txt', [SeoController::class, 'robots'])->name('seo.robots');
+Route::get('sitemap.xml', [SeoController::class, 'sitemap'])->name('seo.sitemap');
+Route::get('sitemap-index/{index}.xml', [SeoController::class, 'sitemap'])->where('index', '[1-9][0-9]{0,9}');
+Route::get('sitemap/{page}.xml', [SeoController::class, 'page'])->where('page', '[1-9][0-9]{0,9}');
+Route::get('photo/{key}', [SeoController::class, 'photo'])->where('key', '[a-zA-Z0-9]+')->name('seo.photo');
 Route::post('upload', UploadController::class);
 Route::group(['middleware' => ['auth']], function () {
     Route::get('dashboard', [UserController::class, 'dashboard'])->name('dashboard');
@@ -109,10 +115,11 @@ Route::group(['prefix' => 'admin', 'middleware' => ['auth.admin']], function () 
     Route::group(['prefix' => 'settings'], function () {
         Route::get('', [AdminSettingController::class, 'index'])->name('admin.settings');
         Route::put('save', [AdminSettingController::class, 'save'])->name('admin.settings.save');
+        Route::put('seo', [AdminSettingController::class, 'saveSeo'])->name('admin.settings.seo');
         Route::post('branding/{kind}', [AdminSettingController::class, 'saveBranding'])
-            ->whereIn('kind', ['logo', 'favicon'])->name('admin.settings.branding.save');
+            ->whereIn('kind', ['logo', 'favicon', 'share-cover'])->name('admin.settings.branding.save');
         Route::delete('branding/{kind}', [AdminSettingController::class, 'resetBranding'])
-            ->whereIn('kind', ['logo', 'favicon'])->name('admin.settings.branding.reset');
+            ->whereIn('kind', ['logo', 'favicon', 'share-cover'])->name('admin.settings.branding.reset');
         Route::post('mail-test', [AdminSettingController::class, 'mailTest'])->name('admin.settings.mail.test');
         Route::get('check-update', [AdminSettingController::class, 'checkUpdate'])->name('admin.settings.check.update');
         Route::post('upgrade', [AdminSettingController::class, 'upgrade'])->name('admin.settings.upgrade');
@@ -121,7 +128,7 @@ Route::group(['prefix' => 'admin', 'middleware' => ['auth.admin']], function () 
 });
 
 Route::get('site-branding/{kind}', \App\Http\Controllers\Common\SiteBrandingController::class)
-    ->whereIn('kind', ['logo', 'favicon'])->name('site-branding.show');
+    ->whereIn('kind', ['logo', 'favicon', 'share-cover'])->name('site-branding.show');
 
 require __DIR__.'/image.php';
 require __DIR__.'/auth.php';

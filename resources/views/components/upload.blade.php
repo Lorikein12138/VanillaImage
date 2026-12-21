@@ -16,9 +16,16 @@
         </header>
 @else
     <section id="{{ $id }}" class="upload-workspace" aria-labelledby="{{ $id }}-heading" data-upload-workspace="{{ $embedded ? 'embedded' : 'standalone' }}">
-        <div class="upload-heading">
-            <h1 id="{{ $id }}-heading">上传</h1>
-            <p>已托管 <span data-upload-total>{{ \App\Models\Image::query()->count() }}</span> 张图片</p>
+        <div class="upload-heading{{ request()->routeIs('/') ? ' upload-heading-home' : '' }}">
+            @if(request()->routeIs('/'))
+                <div class="upload-heading-intro">
+                    <h1 id="{{ $id }}-heading">图片上传</h1>
+                    <p>{{ app(\App\Services\Seo::class)->description() }}</p>
+                </div>
+            @else
+                <h1 id="{{ $id }}-heading">上传</h1>
+            @endif
+            <p class="upload-heading-count">已托管 <span data-upload-total>{{ \App\Models\Image::query()->count() }}</span> 张图片</p>
         </div>
 @endif
     <div class="upload-panel">

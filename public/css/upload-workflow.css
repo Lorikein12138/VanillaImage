@@ -73,6 +73,10 @@
 .upload-workspace .upload-heading { align-items: baseline; margin-bottom: 1.35rem; }
 .upload-workspace .upload-heading h1 { font-size: clamp(2rem, 3.5vw, 2.75rem); }
 .upload-workspace .upload-heading p { margin: 0; font-size: .875rem; }
+.upload-workspace .upload-heading-home { align-items: end; }
+.upload-heading-intro { min-width: 0; flex: 1; }
+.upload-workspace .upload-heading .upload-heading-intro p { margin-top: .45rem; overflow-wrap: anywhere; }
+.upload-heading-home .upload-heading-count { flex: 0 0 auto; }
 .upload-workspace [data-upload-total] { color: var(--ink); font-variant-numeric: tabular-nums; }
 .upload-workspace > .upload-panel { padding: 0; border: 0; background: transparent; }
 .upload-workspace .upload-drop {
@@ -190,6 +194,7 @@
 @media (max-width: 767px) {
     .upload-workspace .upload-drop { min-height: 16rem; gap: 1rem; padding: 2rem 1rem; }
     .upload-workspace .upload-heading { margin-bottom: 1rem; }
+    .upload-workspace .upload-heading-home { flex-direction: column; align-items: flex-start; gap: .65rem; }
     .upload-workspace .upload-limits { flex-direction: column-reverse; }
     .upload-workspace.has-uploads .upload-drop { padding: .75rem; }
     .upload-workspace .upload-section-heading { align-items: flex-start; flex-direction: column; }

@@ -6,8 +6,19 @@
     <meta name="theme-color" content="#F7F4ED">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="keywords" content="{{ \App\Utils::config(\App\Enums\ConfigKey::SiteKeywords) }}">
-    <meta name="description" content="{{ \App\Utils::config(\App\Enums\ConfigKey::SiteDescription) }}">
-    <title>@hasSection('title')@yield('title') · @endif{{ \App\Utils::config(\App\Enums\ConfigKey::AppName) }}</title>
+    @if(request()->routeIs('/'))
+        @inject('seo', 'App\Services\Seo')
+        @include('layouts.seo', [
+            'seoTitle' => $seo->title(), 'seoDescription' => $seo->description(),
+            'canonical' => $seo->homeIndexable() ? $seo->root() : null,
+            'shareImage' => $seo->cover(),
+            'structuredData' => ['@context' => 'https://schema.org', '@type' => 'WebSite', 'name' => $seo->name(), 'url' => $seo->root(), 'description' => $seo->description()],
+        ])
+    @else
+        <meta name="description" content="{{ \App\Utils::config(\App\Enums\ConfigKey::SiteDescription) }}">
+        <meta name="robots" content="noindex, follow">
+        <title>@hasSection('title')@yield('title') · @endif{{ \App\Utils::config(\App\Enums\ConfigKey::AppName) }}</title>
+    @endif
     @include('layouts.assets')
 </head>
 <body class="guest-page">

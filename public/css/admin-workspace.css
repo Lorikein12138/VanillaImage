@@ -301,7 +301,7 @@
     .admin-image-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
     .admin-sections { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .admin-sections a { padding-inline: .25rem; font-size: .875rem; }
-    .admin-setting .section-title { scroll-margin-top: 8rem; }
+    .admin-setting .section-title { scroll-margin-top: 11rem; }
     .admin-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .admin-setting [data-mailer-driver] form { grid-template-columns: minmax(0, 1fr); }
     .admin-editor .admin-form-actions { padding-inline: .7rem; }

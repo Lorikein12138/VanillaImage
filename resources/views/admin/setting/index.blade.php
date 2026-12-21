@@ -11,6 +11,7 @@
         <nav class="admin-sections" aria-label="系统设置分区">
             <a href="#site-general">站点信息</a>
             <a href="#site-branding">网站标识</a>
+            <a href="#site-seo">SEO</a>
             <a href="#site-controls">访问控制</a>
             <a href="#site-users">新用户</a>
             <a href="#site-mail">邮件配置</a>
@@ -22,14 +23,6 @@
                 <div>
                     <label for="app_name" class="block text-sm font-medium text-gray-700"><span class="text-red-600">*</span>应用名称</label>
                     <x-input type="text" name="app_name" id="app_name" value="{{ $configs->get('app_name') }}" placeholder="请输入应用名称"/>
-                </div>
-                <div>
-                    <label for="site_keywords" class="block text-sm font-medium text-gray-700">网站关键字</label>
-                    <x-textarea type="text" name="site_keywords" id="site_keywords" placeholder="请输入网站关键字">{{ $configs->get('site_keywords') }}</x-textarea>
-                </div>
-                <div>
-                    <label for="site_description" class="block text-sm font-medium text-gray-700">网站描述</label>
-                    <x-textarea type="text" name="site_description" id="site_description" placeholder="请输入网站描述">{{ $configs->get('site_description') }}</x-textarea>
                 </div>
                 <div>
                     <label for="icp_no" class="block text-sm font-medium text-gray-700">备案号</label>
@@ -90,6 +83,66 @@
                     </section>
                 @endforeach
             </div>
+        </div>
+
+        <h2 class="section-title" tabindex="-1" id="site-seo">SEO</h2>
+        <div class="p-4 rounded-md bg-white mb-8 shadow-custom space-y-4">
+            <form method="post" data-system-settings data-admin-method="put" action="{{ route('admin.settings.seo') }}" class="space-y-4">
+                <div>
+                    <label for="seo_title" class="block text-sm font-medium text-gray-700">首页 SEO 标题</label>
+                    <x-input name="seo_title" id="seo_title" value="{{ $configs->get('seo_title') }}" maxlength="255" placeholder="默认使用应用名称" />
+                </div>
+                <div>
+                    <label for="site_keywords" class="block text-sm font-medium text-gray-700">网站关键字</label>
+                    <x-textarea name="site_keywords" id="site_keywords" placeholder="请输入网站关键字">{{ $configs->get('site_keywords') }}</x-textarea>
+                </div>
+                <div>
+                    <label for="site_description" class="block text-sm font-medium text-gray-700">网站描述</label>
+                    <x-textarea name="site_description" id="site_description" placeholder="请输入网站描述">{{ $configs->get('site_description') }}</x-textarea>
+                </div>
+                <div>
+                    <label for="seo_canonical_url" class="block text-sm font-medium text-gray-700">规范站点网址</label>
+                    <x-input name="seo_canonical_url" id="seo_canonical_url" type="url" value="{{ $configs->get('seo_canonical_url') }}" maxlength="2048" placeholder="{{ config('app.url') }}" />
+                    <p class="text-sm text-gray-600">使用可访问本站且与部署环境 APP_URL 主机一致的 HTTP 或 HTTPS 站点根网址。留空时使用 APP_URL。</p>
+                </div>
+                <x-fieldset title="公开图片收录" faq="开启后，画廊中的健康公开图片会提供匿名详情页并进入站点地图。需同时开启画廊。第三方存储和应用外静态服务的图片响应头由对应服务控制。">
+                    <x-switch name="seo_index_images" aria-label="公开图片收录" value="1" :checked="(bool) $configs->get('seo_index_images', false)" />
+                </x-fieldset>
+                <div class="text-right">
+                    <x-button type="submit">保存更改</x-button>
+                </div>
+            </form>
+            <section class="space-y-3" aria-labelledby="seo-cover-title">
+                <h3 class="font-semibold" id="seo-cover-title">分享封面</h3>
+                @if(session('seo-cover-status'))
+                    <p class="vi-message vi-message-success" role="status">{{ session('seo-cover-status') }}</p>
+                @endif
+                @php($hasCover = $branding->read('share-cover') !== null)
+                <img class="max-w-full" width="240" @if($hasCover) src="{{ $branding->url('share-cover') }}" @endif alt="当前分享封面" hidden>
+                <form action="{{ route('admin.settings.branding.save', 'share-cover') }}" method="post" enctype="multipart/form-data" class="space-y-3">
+                    @csrf
+                    <div class="admin-file">
+                        <label class="vi-button vi-button-secondary" for="seo-cover-image">
+                            选择文件<span class="sr-only">（分享封面）</span>
+                            <input type="file" id="seo-cover-image" name="image" required accept="image/png,image/jpeg,image/webp"
+                                   aria-describedby="seo-cover-hint{{ $errors->getBag('share-cover')->has('image') ? ' seo-cover-error' : '' }}">
+                        </label>
+                        <span role="status">未选择文件</span>
+                    </div>
+                    <p class="text-sm text-gray-600" id="seo-cover-hint">PNG、JPEG、WebP，最大 512 KB，宽高均不超过 2048 像素。未设置时使用自定义 Logo。</p>
+                    @error('image', 'share-cover')
+                        <p class="text-sm text-red-700" id="seo-cover-error" role="alert">{{ $message }}</p>
+                    @enderror
+                    <x-button type="submit">上传分享封面</x-button>
+                </form>
+                @if($hasCover)
+                    <form action="{{ route('admin.settings.branding.reset', 'share-cover') }}" method="post" data-reset-brand="分享封面">
+                        @csrf
+                        @method('DELETE')
+                        <button class="vi-button vi-button-secondary" type="submit">恢复默认分享封面</button>
+                    </form>
+                @endif
+            </section>
         </div>
 
         <h2 class="section-title" tabindex="-1" id="site-controls">访问控制</h2>
