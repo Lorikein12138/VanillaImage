@@ -45,7 +45,7 @@ COPY routes/ ./routes/
 COPY public/css/ ./public/css/
 COPY public/fonts/ ./public/fonts/
 COPY public/js/ ./public/js/
-COPY public/favicon.ico public/index.php public/mix-manifest.json public/robots.txt public/NOTICE.txt ./public/
+COPY public/favicon.ico public/index.php public/mix-manifest.json public/NOTICE.txt ./public/
 COPY LICENSE ./
 
 FROM source AS tests

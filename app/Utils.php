@@ -56,6 +56,7 @@ class Utils
                     case ConfigKey::IsEnableGallery:
                     case ConfigKey::IsEnableApi:
                     case ConfigKey::IsEnableRegistration:
+                    case ConfigKey::SeoIndexImages:
                     case ConfigKey::IsUserNeedVerify:
                         $value = (bool) $value;
                         break;

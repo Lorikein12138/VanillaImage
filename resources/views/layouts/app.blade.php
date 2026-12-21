@@ -7,6 +7,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="keywords" content="{{ \App\Utils::config(\App\Enums\ConfigKey::SiteKeywords) }}">
     <meta name="description" content="{{ \App\Utils::config(\App\Enums\ConfigKey::SiteDescription) }}">
+    <meta name="robots" content="noindex, follow">
     <title>@yield('title') · {{ \App\Utils::config(\App\Enums\ConfigKey::AppName) }}</title>
     @include('layouts.assets')
 </head>

@@ -12,6 +12,14 @@ class Handler extends ExceptionHandler
 {
     use Result;
 
+    public function render($request, Throwable $e)
+    {
+        $response = parent::render($request, $e);
+        $response->headers->set('X-Robots-Tag', 'noindex');
+
+        return $response;
+    }
+
     /**
      * A list of the exception types that are not reported.
      *
