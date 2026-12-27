@@ -47,6 +47,20 @@ class ImageLibraryTest extends TestCase
         $this->actingAs($user->refresh());
     }
 
+    public function test_library_preserves_upload_order_when_timestamps_tie(): void
+    {
+        $this->freezeSecond();
+        $first = $this->upload($this->png('red'));
+        $second = $this->upload($this->png('blue'));
+
+        $this->getJson(route('user.images', ['order' => 'newest']))->assertOk()
+            ->assertJsonPath('data.images.data.0.id', $second->id)
+            ->assertJsonPath('data.images.data.1.id', $first->id);
+        $this->getJson(route('user.images', ['order' => 'earliest']))->assertOk()
+            ->assertJsonPath('data.images.data.0.id', $first->id)
+            ->assertJsonPath('data.images.data.1.id', $second->id);
+    }
+
     public function test_invalid_movement_ids_cannot_detach_an_image(): void
     {
         $album = Auth::user()->albums()->create(['name' => 'Source']);

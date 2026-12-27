@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ConfigKey;
+use App\Services\UserAvatar;
 use App\Utils;
 use Illuminate\Support\Carbon;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -94,6 +95,12 @@ class User extends Authenticatable implements MustVerifyEmail
 
     protected static function booted()
     {
+        static::deleted(function (self $user) {
+            $user->getConnection()->afterCommit(function () use ($user) {
+                rescue(fn () => app(UserAvatar::class)->reset($user));
+            });
+        });
+
         static::creating(function (self $user) {
             // 默认组
             $user->group_id = Group::query()->where('is_default', true)->value('id');
@@ -105,7 +112,7 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public function avatar(): Attribute
     {
-        return new Attribute(fn () => Utils::getAvatar($this->email));
+        return new Attribute(fn () => app(UserAvatar::class)->url($this) ?? Utils::getAvatar($this->email));
     }
 
     public function useCapacity(): Attribute

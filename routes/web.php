@@ -19,6 +19,7 @@ use App\Http\Middleware\CheckIsInstalled;
 use App\Http\Controllers\Common\InstallController;
 use App\Http\Controllers\Common\UploadController;
 use App\Http\Controllers\User\UserController;
+use App\Http\Controllers\User\AvatarController;
 use App\Http\Controllers\User\ImageController;
 use App\Http\Controllers\User\AlbumController;
 use App\Http\Controllers\Common\GalleryController;
@@ -51,6 +52,8 @@ Route::group(['middleware' => ['auth']], function () {
     Route::prefix('settings')->group(function () {
         Route::get('', [UserController::class, 'settings'])->name('settings');
         Route::put('', [UserController::class, 'update'])->name('settings.update');
+        Route::post('avatar', [AvatarController::class, 'save'])->name('settings.avatar.save');
+        Route::delete('avatar', [AvatarController::class, 'reset'])->name('settings.avatar.reset');
         Route::put('set-strategy', [UserController::class, 'setStrategy'])->name('settings.strategy.set');
     });
 
@@ -127,6 +130,8 @@ Route::group(['prefix' => 'admin', 'middleware' => ['auth.admin']], function () 
     });
 });
 
+Route::get('avatars/{user}/{version}.png', [AvatarController::class, 'show'])
+    ->whereNumber('user')->where('version', '[a-f0-9]{64}')->name('avatar.show');
 Route::get('site-branding/{kind}', \App\Http\Controllers\Common\SiteBrandingController::class)
     ->whereIn('kind', ['logo', 'favicon', 'share-cover'])->name('site-branding.show');
 

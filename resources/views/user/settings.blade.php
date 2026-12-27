@@ -11,6 +11,23 @@
         <div class="profile-sections">
             <section id="profile-account" aria-labelledby="account-heading">
                 <h2 id="account-heading" tabindex="-1">账户资料</h2>
+                @php($customAvatar = app(\App\Services\UserAvatar::class)->url(Auth::user()))
+                <div class="profile-avatar" role="group" aria-label="账户头像" data-endpoint="{{ route('settings.avatar.save') }}">
+                    <x-avatar :url="$customAvatar ?? Auth::user()->avatar" />
+                    <div>
+                        <input id="avatar-file" type="file" hidden accept="image/jpeg,image/png,image/webp">
+                        <div class="profile-avatar-actions">
+                            <button type="button" id="avatar-choose" class="vi-button vi-button-secondary" aria-describedby="avatar-hint">
+                                <i class="fas fa-camera" aria-hidden="true"></i>更换头像
+                            </button>
+                            <button type="button" id="avatar-save" class="vi-button" hidden>保存头像</button>
+                            <button type="button" id="avatar-cancel" class="header-button" hidden>取消</button>
+                            <button type="button" id="avatar-reset" class="header-button" @if(!$customAvatar) hidden @endif>恢复默认头像</button>
+                        </div>
+                        <p id="avatar-hint">JPG、PNG 或 WebP 静态图片，最大 2 MB，居中裁剪为正方形。</p>
+                        <p id="avatar-feedback" role="status"></p>
+                    </div>
+                </div>
                 <div class="profile-grid">
                     <div class="profile-field">
                         <label for="email" class="block text-sm font-medium text-gray-700">邮箱</label>
@@ -84,11 +101,13 @@
     </form>
 
     @push('scripts')
+        <script src="{{ asset('js/user-avatar.js') }}?v={{ filemtime(public_path('js/user-avatar.js')) }}"></script>
         <script>
             const profileForm = document.getElementById('profile-settings-form');
             const profileFeedback = document.getElementById('profile-settings-feedback');
             const profileSubmit = document.getElementById('profile-settings-submit');
-            profileForm.addEventListener('input', () => {
+            profileForm.addEventListener('input', event => {
+                if (event.target.closest('.profile-avatar')) return;
                 profileFeedback.classList.remove('text-red-500');
                 profileFeedback.textContent = '有尚未保存的更改';
             });

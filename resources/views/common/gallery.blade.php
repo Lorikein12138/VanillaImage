@@ -6,11 +6,11 @@
 
 <x-app-layout>
     <section class="public-gallery" aria-labelledby="gallery-heading">
+        @if($images->isNotEmpty())
         <div class="gallery-intro">
             <h2 id="gallery-heading">最新公开图片</h2>
             <a href="{{ route('images') }}" class="header-button"><i class="fas fa-images" aria-hidden="true"></i>打开图库</a>
         </div>
-        @if($images->isNotEmpty())
         <div class="public-gallery-grid">
             @foreach($images as $image)
                 <article class="public-gallery-card">
@@ -99,8 +99,14 @@
                 })();
             </script>
         @endpush
+        @elseif($images->currentPage() > 1)
+            <x-gallery-empty title="这一页没有图片" description="返回画廊首页，查看最新公开图片。">
+                <a class="vi-button" href="{{ route('gallery') }}">返回首页</a>
+            </x-gallery-empty>
         @else
-            <x-no-data message="暂无公开图片" />
+            <x-gallery-empty title="还没有公开图片" description="在图库中将图片设为公开，就能在这里与大家分享。">
+                <a class="vi-button" href="{{ route('images') }}"><i class="fas fa-images" aria-hidden="true"></i>打开图库</a>
+            </x-gallery-empty>
         @endif
     </section>
 

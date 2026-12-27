@@ -181,9 +181,18 @@
                 viewer.update();
             }
             const empty = $photos.children(IMAGES_ITEM).length === 0;
-            $('#image-empty').prop('hidden', !empty).find('p')
-                .text(hasFilters() ? '没有符合筛选条件的图片' : '这里还没有图片');
-            $('#image-empty-upload').prop('hidden', hasFilters());
+            const placeholder = $('#image-empty');
+            if (!empty && placeholder.find(':focus').length) restoreFocus(document.getElementById('image-upload'));
+            placeholder.prop('hidden', !empty);
+            if (empty) {
+                const filtered = hasFilters();
+                const title = selectedAlbum.id ? '这个相册还没有图片' : '还没有未分类图片';
+                const hint = selectedAlbum.id ? '上传图片，或从其他相册移动图片到这里。' : '上传后可以复制图片链接，也可以将图片移入相册。';
+                placeholder.find('h2').text(filtered ? '没有符合条件的图片' : title);
+                placeholder.find('p').text(filtered ? '换个关键词，或清除筛选后查看全部图片。' : hint);
+                placeholder.find('#image-empty-upload').prop('hidden', filtered);
+                placeholder.find('.image-clear-filters').prop('hidden', !filtered);
+            }
             return true;
         } catch (error) {
             if (!request.signal.aborted) {
@@ -664,7 +673,7 @@
     }, true);
     scroll.addEventListener('mousedown', event => {
         suppressClick = false;
-        if (event.button !== 0 || mobileViewport.matches || Date.now() < handledTouchUntil || event.target.closest('.image-selector, #images-more, #image-empty-upload')) {
+        if (event.button !== 0 || mobileViewport.matches || Date.now() < handledTouchUntil || event.target.closest('.image-selector, #images-more, #image-empty button')) {
             event.stopPropagation();
             return;
         }

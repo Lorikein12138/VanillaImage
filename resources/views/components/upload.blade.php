@@ -3,13 +3,12 @@
 @php
     $suffixes = $_group->configs->get(\App\Enums\GroupConfigKey::AcceptedFileSuffixes);
     $maxSize = $_group->configs->get(\App\Enums\GroupConfigKey::MaximumFileSize) * 1024;
-    $concurrency = $_group->configs->get(\App\Enums\GroupConfigKey::ConcurrentUploadNum, 3);
     $id = $embedded ? 'library-upload' : 'standalone-upload';
     $formats = ['url' => '直链', 'html' => 'HTML', 'bbcode' => 'BBCode', 'markdown' => 'Markdown', 'markdown_with_link' => 'Markdown（含链接）', 'thumbnail_url' => '缩略图链接'];
 @endphp
 
 @if($embedded)
-    <dialog id="{{ $id }}" class="upload-workflow-dialog" aria-labelledby="{{ $id }}-heading" data-upload-workspace="{{ $embedded ? 'embedded' : 'standalone' }}">
+    <dialog id="{{ $id }}" class="upload-workflow-dialog upload-workspace" aria-labelledby="{{ $id }}-heading" data-upload-workspace="{{ $embedded ? 'embedded' : 'standalone' }}">
         <header class="upload-dialog-heading">
             <h2 id="{{ $id }}-heading" tabindex="-1">上传</h2>
             <button type="button" class="icon-button" data-upload-close aria-label="关闭上传" title="关闭"><i class="fas fa-times" aria-hidden="true"></i></button>
@@ -30,32 +29,24 @@
 @endif
     <div class="upload-panel">
         <input type="file" data-upload-picker name="file" hidden accept="{{ implode(',', array_map(fn ($ext) => '.'.$ext, $suffixes)) }}" multiple>
-        @if($embedded)
-            <div data-upload-drop class="upload-drop">
-                <button class="vi-button" type="button" data-upload-choose><i class="fas fa-plus" aria-hidden="true"></i> 选择图片</button>
-                <p data-upload-drop-hint hidden>也可拖放图片到这里</p>
-                <p data-upload-paste-hint hidden>支持粘贴剪贴板中的图片</p>
-            </div>
-        @else
-            <button type="button" data-upload-drop data-upload-choose class="upload-drop"
-                    aria-labelledby="{{ $id }}-choose-label" aria-describedby="{{ $id }}-hints">
-                <span class="upload-illustration" aria-hidden="true">
-                    <i class="fas fa-image"></i>
-                    <i class="fas fa-arrow-up"></i>
-                </span>
-                <span class="upload-drop-title" data-upload-drop-hint hidden>拖放图片到这里</span>
-                <span class="vi-button">
-                    <i class="fas fa-plus" aria-hidden="true"></i>
-                    <span id="{{ $id }}-choose-label" data-upload-choose-label>选择图片</span>
-                </span>
-                <span class="upload-hints" id="{{ $id }}-hints">
-                    <span data-upload-paste-hint hidden>或按 <kbd data-upload-modifier>Ctrl</kbd> <kbd>V</kbd> 粘贴图片</span>
-                </span>
-            </button>
-        @endif
+        <button type="button" data-upload-drop data-upload-choose class="upload-drop"
+                aria-labelledby="{{ $id }}-choose-label" aria-describedby="{{ $id }}-hints">
+            <span class="upload-illustration" aria-hidden="true">
+                <i class="fas fa-image"></i>
+                <i class="fas fa-arrow-up"></i>
+            </span>
+            <span class="upload-drop-title" data-upload-drop-hint hidden>拖放图片到这里</span>
+            <span class="vi-button">
+                <i class="fas fa-plus" aria-hidden="true"></i>
+                <span id="{{ $id }}-choose-label" data-upload-choose-label>选择图片</span>
+            </span>
+            <span class="upload-hints" id="{{ $id }}-hints">
+                <span data-upload-paste-hint hidden>或按 <kbd data-upload-modifier>Ctrl</kbd> <kbd>V</kbd> 粘贴图片</span>
+            </span>
+        </button>
         <div class="upload-limits">
             <span>支持 {{ implode('、', array_map('strtoupper', $suffixes)) }}</span>
-            <span>单张最大 {{ \App\Utils::formatSize($maxSize) }} · 同时上传 {{ $concurrency }} 张</span>
+            <span>单张最大 {{ \App\Utils::formatSize($maxSize) }} · 按队列顺序上传</span>
         </div>
         <p class="upload-feedback" data-upload-feedback role="status"></p>
         <section class="upload-queue" aria-labelledby="{{ $id }}-queue-title" data-upload-queue hidden>
@@ -151,7 +142,6 @@
             url: @json(route('upload')),
             allowedSuffixes: @json($suffixes),
             maxSize: @json($maxSize),
-            concurrency: @json($concurrency),
             uploadOnPaste: @json(Auth::check() && Auth::user()->configs->get(\App\Enums\UserConfigKey::PastedAction) == \App\Enums\PastedAction::Upload),
             clearUploaded: @json(Auth::check() && Auth::user()->configs->get(\App\Enums\UserConfigKey::IsAutoClearPreview)),
         });

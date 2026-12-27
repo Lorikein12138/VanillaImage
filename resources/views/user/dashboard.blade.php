@@ -69,8 +69,8 @@
                 <dl class="dashboard-list">
                     <div><dt>角色组</dt><dd>{{ $user->group?->name ?? '系统默认组' }}</dd></div>
                     <div><dt>单张最大</dt><dd>{{ \App\Utils::formatSize($configs->get(\App\Enums\GroupConfigKey::MaximumFileSize) * 1024) }}</dd></div>
+                    <div><dt>网页上传</dt><dd>按队列顺序逐张上传</dd></div>
                     @foreach ([
-                        '同时上传' => \App\Enums\GroupConfigKey::ConcurrentUploadNum,
                         '每分钟' => \App\Enums\GroupConfigKey::LimitPerMinute,
                         '每小时' => \App\Enums\GroupConfigKey::LimitPerHour,
                         '每天' => \App\Enums\GroupConfigKey::LimitPerDay,

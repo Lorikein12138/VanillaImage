@@ -25,8 +25,9 @@
                             </div>
 
                             <div class="col-span-6 sm:col-span-3">
-                                <label for="concurrent_upload_num" class="block text-sm font-medium text-gray-700"><span class="text-red-600">*</span>并发上传限制</label>
-                                <x-input type="number" name="configs[concurrent_upload_num]" id="concurrent_upload_num" placeholder="请输入并发上传数量" value="{{ $group->configs->get('concurrent_upload_num') }}" />
+                                <label for="concurrent_upload_num" class="block text-sm font-medium text-gray-700">并发上传数量（兼容旧版）</label>
+                                <x-input type="number" name="configs[concurrent_upload_num]" id="concurrent_upload_num" readonly aria-describedby="concurrency-hint" value="{{ $group->configs->get('concurrent_upload_num', $default->get('concurrent_upload_num')) }}" />
+                                <p id="concurrency-hint" class="text-sm text-gray-500">仅保留旧配置，网页上传已改为按队列顺序逐张上传。</p>
                             </div>
 
                             <div class="col-span-6 sm:col-span-3">
