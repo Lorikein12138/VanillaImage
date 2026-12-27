@@ -131,7 +131,7 @@ class Image extends Model
         return $builder->when($request->query('order') ?: 'newest', function (Builder $builder, $order) {
             switch ($order) {
                 case 'earliest':
-                    $builder->orderBy('created_at');
+                    $builder->orderBy('created_at')->orderBy('id');
                     break;
                 case 'utmost':
                     $builder->orderByDesc('size');
@@ -140,7 +140,7 @@ class Image extends Model
                     $builder->orderBy('size');
                     break;
                 default:
-                    $builder->latest();
+                    $builder->latest()->orderByDesc('id');
             }
         })->when($request->query('permission') ?: 'all', function (Builder $builder, $permission) {
             switch ($permission) {

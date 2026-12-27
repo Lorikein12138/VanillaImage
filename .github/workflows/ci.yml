@@ -57,6 +57,16 @@ jobs:
           test -n "$composer_image"
           docker run --rm -v "$PWD:/app:ro" -w /app --entrypoint composer "$composer_image" audit --locked
 
+  upload-queue:
+    name: Upload Queue Tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check ordered upload behavior
+        run: node --test tests/UploadQueue.test.js
+
   test:
     name: PHPUnit Tests
     runs-on: ubuntu-24.04

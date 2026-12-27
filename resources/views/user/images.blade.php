@@ -97,10 +97,12 @@
         <div class="image-gallery">
             <div id="images-scroll" class="absolute inset-0 overflow-y-auto select-none">
                 <div id="images-grid"></div>
-                <div id="image-empty" class="vi-empty" hidden>
-                    <span class="vi-empty-icon" aria-hidden="true"><i class="fas fa-inbox"></i></span><p role="status"></p>
-                    <button type="button" class="vi-button" id="image-empty-upload">选择图片上传</button>
-                </div>
+                <x-gallery-empty id="image-empty" heading-id="image-empty-heading" hidden>
+                    <button type="button" class="vi-button" id="image-empty-upload" aria-haspopup="dialog">
+                        <i class="fas fa-plus" aria-hidden="true"></i>上传图片
+                    </button>
+                    <button type="button" class="vi-button image-clear-filters" hidden>清除筛选</button>
+                </x-gallery-empty>
                 <p id="images-loading" class="image-list-status" role="status" hidden>正在加载图片</p>
                 <button type="button" id="images-more" class="header-button" hidden>加载更多</button>
             </div>

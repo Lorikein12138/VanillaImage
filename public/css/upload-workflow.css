@@ -39,29 +39,9 @@
     background: var(--surface);
 }
 .upload-dialog-heading h2 { min-width: 0; overflow-wrap: anywhere; }
-.upload-workflow-dialog > .upload-panel { border: 0; border-radius: 0; }
-.upload-workflow-dialog > .upload-results { margin-top: 0; border-top: 1px solid var(--line); }
 .upload-preview-dialog .upload-modal-image { margin-block: .75rem; }
 
-@media (min-width: 768px) {
-    .upload-workflow-dialog {
-        inset: var(--upload-panel-top, 0) var(--upload-panel-right, 0) 0 auto;
-        width: min(38rem, 100%);
-        height: auto;
-        max-height: none;
-        margin: 0;
-        border-radius: 12px 0 0 0;
-    }
-}
-
 @media (max-width: 767px) {
-    .upload-workflow-dialog {
-        width: 100%;
-        max-height: calc(100dvh - max(.5rem, env(safe-area-inset-top)));
-        margin: auto auto 0;
-        padding-bottom: max(.35rem, env(safe-area-inset-bottom));
-        border-radius: 16px 16px 0 0;
-    }
     [data-upload-workspace] .upload-drop { min-height: 7rem; padding: .8rem; }
     [data-upload-workspace] .upload-row { flex-wrap: wrap; }
     [data-upload-workspace] .upload-row-info { flex-basis: 35%; }
@@ -204,4 +184,35 @@
     .upload-workspace .upload-row .upload-actions { margin-left: auto; }
     .upload-workspace .upload-row .upload-row-info { flex-basis: 6rem; }
     .upload-workspace .upload-filename { font-size: .9375rem; }
+}
+
+/* Keep the destination and close action in view as the queue grows. */
+.upload-workflow-dialog {
+    --dialog-gap: max(.75rem, env(safe-area-inset-top), env(safe-area-inset-bottom));
+    width: min(38rem, 100% - 2 * max(.75rem, env(safe-area-inset-left), env(safe-area-inset-right)));
+    max-height: calc(100dvh - 2 * var(--dialog-gap));
+    scroll-padding-top: 5rem;
+}
+.upload-workflow-dialog .upload-dialog-heading h2 {
+    font-size: 1.2rem;
+    max-height: 3em;
+    overflow-y: auto;
+}
+.upload-workflow-dialog .upload-dialog-heading button { flex: none; }
+.upload-workflow-dialog > .upload-panel { padding: clamp(.85rem, 3vw, 1.25rem); border-radius: 0; }
+.upload-workflow-dialog .upload-drop {
+    min-height: 0;
+    gap: .85rem;
+    padding: 1.5rem .75rem;
+    background: var(--paper);
+    border-radius: 12px;
+}
+.upload-workflow-dialog .upload-drop-title { font-size: 1.125rem; }
+.upload-workflow-dialog .upload-queue { margin-top: 1rem; padding-top: 1rem; }
+.upload-workflow-dialog .upload-section-heading h2 { font-size: 1.125rem; }
+.upload-workflow-dialog > .upload-results { margin-top: 0; border-top: 1px solid var(--line); }
+.upload-workflow-dialog .upload-result-row { margin-top: .5rem; }
+@media (max-height: 520px) {
+    .upload-workflow-dialog .upload-illustration { display: none; }
+    .upload-workflow-dialog .upload-drop { padding-block: .7rem; flex-flow: row wrap; }
 }

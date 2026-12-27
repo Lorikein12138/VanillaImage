@@ -21,12 +21,28 @@ window.initUploadWorkspace = function (root, options) {
     const total = workspace.find('[data-upload-total]');
     const extension = (name) => name.split('.').pop().toLowerCase();
     const isReady = (item) => item.status === 'waiting' || item.status === 'error';
-    const isBusy = () => Array.from(queue.values()).some((item) => item.status === 'uploading');
+    const scheduled = new Set();
+    let running = false;
     let batch = null;
+    let requestedBatch = null;
     let opener = null;
 
+    function resolveDestination() {
+        if (!requestedBatch) return true;
+        if (running || Array.from(queue.values()).some(isReady)) {
+            feedback.text(`仍有图片待上传到“${batch.albumName}”。清空队列可切换到“${requestedBatch.albumName}”。`);
+            return false;
+        }
+        queue.forEach(remove);
+        batch = requestedBatch;
+        requestedBatch = null;
+        heading.textContent = '上传到' + batch.albumName;
+        clearResults();
+        feedback.empty();
+        return true;
+    }
+
     function updateIntake() {
-        if (embedded) return;
         const compact = queue.size > 0 || !results.prop('hidden');
         workspace.toggleClass('has-uploads', compact);
         choose.find('[data-upload-choose-label]').text(compact ? '继续添加' : '选择图片');
@@ -43,14 +59,13 @@ window.initUploadWorkspace = function (root, options) {
             counts.success && `成功 ${counts.success} 张`,
         ].filter(Boolean).join(' · '));
         const ready = counts.waiting + counts.error;
-        workspace.find('[data-upload-clear], [data-upload-close]').prop('disabled', counts.uploading > 0);
-        if (!embedded) {
-            updateIntake();
-            if (!ready && uploadAll.is(':focus')) choose.trigger('focus');
-            const action = counts.waiting ? '上传' : '重试';
-            uploadAll.prop('hidden', !ready).text(`${action} ${ready} 张`);
-        }
-        uploadAll.prop('disabled', !ready);
+        workspace.find('[data-upload-clear], [data-upload-close]').prop('disabled', running);
+        previews.find('[data-operate=upload], [data-operate=retry]').prop('disabled', running);
+        updateIntake();
+        if ((running || !ready) && uploadAll.is(':focus')) choose.trigger('focus');
+        const action = counts.waiting ? '上传' : '重试';
+        uploadAll.prop('hidden', !running && !ready).prop('disabled', running || !ready)
+            .text(running ? '上传中…' : `${action} ${ready} 张`);
     }
 
     function setStatus(item, status, message) {
@@ -70,19 +85,50 @@ window.initUploadWorkspace = function (root, options) {
         if (hadActionFocus && status === 'uploading') choose.trigger('focus');
     }
 
-    function submit(item) {
-        if (!isReady(item)) return;
-        item.row.find('progress').val(0);
+    // Map iteration follows the visible row order. Paste can append to a running batch.
+    async function enqueue(items) {
         const strategyId = Number($('#strategy-selected').data('id'));
+        for (const item of items) {
+            if (!isReady(item) || scheduled.has(item)) continue;
+            item.strategyId = strategyId;
+            scheduled.add(item);
+        }
+        if (running || !scheduled.size) return;
+        running = true;
+        try {
+            for (const item of scheduled) {
+                try {
+                    await submit(item);
+                } catch {
+                    // Blueimp normally reports the error in fail before rejecting the request.
+                    if (queue.has(item.data.guid) && item.status === 'uploading') {
+                        setStatus(item, 'error', '上传失败，请重试');
+                    }
+                }
+                scheduled.delete(item);
+            }
+        } finally {
+            running = false;
+            if (requestedBatch && !Array.from(queue.values()).some(isReady)) {
+                feedback.text(`上一个相册的队列已处理完毕。继续添加图片将上传到“${requestedBatch.albumName}”。`);
+            }
+            updateQueue();
+        }
+    }
+
+    function submit(item) {
+        item.row.find('progress').val(0);
+        const { strategyId } = item;
         item.data.formData = [];
         if (strategyId > 0) item.data.formData.push({ name: 'strategy_id', value: strategyId });
         if (item.albumId != null) item.data.formData.push({ name: 'album_id', value: item.albumId });
         setStatus(item, 'uploading', '准备上传');
-        item.data.submit();
+        return item.data.submit();
     }
 
     function remove(item) {
         if (embedded && item.status === 'uploading') return;
+        scheduled.delete(item);
         queue.delete(item.data.guid);
         if (item.status === 'uploading') item.data.abort();
         item.row.remove();
@@ -145,7 +191,6 @@ window.initUploadWorkspace = function (root, options) {
         dataType: 'json',
         headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') },
         limitMultiFileUploads: 1,
-        limitConcurrentUploads: options.concurrency,
         pasteZone: false,
         dropZone,
         change: intakeBelongsToBatch,
@@ -168,6 +213,7 @@ window.initUploadWorkspace = function (root, options) {
         },
         add: (_event, data) => {
             if (embedded && !root.open) return;
+            if (!resolveDestination()) return;
             const file = data.files[0];
             if (!options.allowedSuffixes.includes(extension(file.name))) {
                 feedback.text('不支持的图片格式 ' + file.name);
@@ -200,7 +246,7 @@ window.initUploadWorkspace = function (root, options) {
                     row.find('img').attr('src', image.toDataURL()).prop('hidden', false);
                 }, { maxWidth: 200, maxHeight: 200, meta: true, orientation: true, canvas: true });
             }
-            if (data.fromPaste && options.uploadOnPaste) submit(item);
+            if (data.fromPaste && options.uploadOnPaste) enqueue([item]);
         },
         progress: (_event, data) => {
             const item = queue.get(data.guid);
@@ -223,7 +269,7 @@ window.initUploadWorkspace = function (root, options) {
             if (options.clearUploaded) {
                 const hadFocus = item.row.get(0).contains(document.activeElement);
                 remove(item);
-                if (hadFocus && !embedded) formatCopy.trigger('focus');
+                if (hadFocus) results.find('[data-upload-copy]:visible').first().trigger('focus');
             }
             if (!embedded) total.text(Number(total.text()) + 1);
             utils.setCapacityProgress(image.size);
@@ -243,12 +289,16 @@ window.initUploadWorkspace = function (root, options) {
 
     // Blueimp replaces the file input after selection. Locate the current input when needed.
     choose.on('click', () => {
+        if (!resolveDestination()) return;
         feedback.empty();
         root.querySelector('[data-upload-picker]').click();
     });
-    uploadAll.on('click', () => queue.forEach(submit));
+    uploadAll.on('click', () => {
+        if (!running) enqueue(queue.values());
+    });
     workspace.find('[data-upload-clear]').on('click', () => {
         queue.forEach(remove);
+        resolveDestination();
         feedback.empty();
         choose.trigger('focus');
     });
@@ -270,12 +320,13 @@ window.initUploadWorkspace = function (root, options) {
         switch (this.dataset.operate) {
             case 'upload':
             case 'retry':
-                submit(item);
+                if (!running) enqueue([item]);
                 break;
             case 'remove': {
                 const next = item.row.next().find('[data-operate=remove]:enabled').get(0)
                     || item.row.prev().find('[data-operate=remove]:enabled').get(0) || choose.get(0);
                 remove(item);
+                if (!queue.size) resolveDestination();
                 next.focus();
                 break;
             }
@@ -287,7 +338,7 @@ window.initUploadWorkspace = function (root, options) {
                 previewDialog.addEventListener('close', () => {
                     image.removeAttribute('src');
                     URL.revokeObjectURL(imageUrl);
-                    if (!embedded && !this.isConnected) choose.trigger('focus');
+                    if (!this.isConnected) choose.trigger('focus');
                 }, { once: true });
                 previewDialog.showModal();
                 break;
@@ -341,22 +392,11 @@ window.initUploadWorkspace = function (root, options) {
     workspace.find('[data-upload-drop-hint]').prop('hidden', !hasPointer || !$.support.xhrFormDataFileUpload);
     workspace.find('[data-upload-paste-hint]').prop('hidden', !('ClipboardEvent' in window) || !hasPointer);
 
+    if (/Mac|iPhone|iPad/.test(navigator.platform)) workspace.find('[data-upload-modifier]').text('⌘');
     if (!embedded) {
-        if (/Mac|iPhone|iPad/.test(navigator.platform)) workspace.find('[data-upload-modifier]').text('⌘');
         picker.fileupload('option', 'pasteZone', $(document));
         return;
     }
-
-    const panelAnchor = root.parentElement.querySelector('.image-toolbar');
-
-    function positionPanel() {
-        if (!panelAnchor) return;
-        const bounds = panelAnchor.getBoundingClientRect();
-        root.style.setProperty('--upload-panel-top', `${bounds.bottom}px`);
-        root.style.setProperty('--upload-panel-right', `${Math.max(window.innerWidth - bounds.right, 0)}px`);
-    }
-
-    const panelObserver = new ResizeObserver(positionPanel);
 
     function pausePaste() {
         workspace.find('[data-upload-picker]').fileupload('option', 'pasteZone', false);
@@ -364,7 +404,7 @@ window.initUploadWorkspace = function (root, options) {
 
     function close() {
         if (!root.open) return true;
-        if (isBusy()) return false;
+        if (running) return false;
         pausePaste();
         root.close();
         return true;
@@ -373,27 +413,24 @@ window.initUploadWorkspace = function (root, options) {
     root.uploadWorkspace = {
         open({ albumId, albumName, trigger }) {
             if (!Number.isSafeInteger(albumId) || albumId < 0) return false;
-            const previousBatchHasFiles = batch && batch.albumId !== albumId && Array.from(queue.values()).some(isReady);
-            if (previousBatchHasFiles) {
-                feedback.text('还有等待上传或失败的图片。处理或清空队列后可切换目标相册。');
-            } else if (!batch || batch.albumId !== albumId) {
-                if (isBusy()) return false;
-                queue.forEach(remove);
-                clearResults();
-                feedback.empty();
-                batch = { albumId, albumName: albumId === 0 ? '未分类' : albumName };
+            if (running) return false;
+            requestedBatch = null;
+            feedback.empty();
+            if (batch?.albumId !== albumId) {
+                requestedBatch = { albumId, albumName: albumId === 0 ? '未分类' : albumName };
+                resolveDestination();
+            } else if (albumId) {
+                batch.albumName = albumName;
+                heading.textContent = '上传到' + albumName;
             }
-            heading.textContent = '上传到' + batch.albumName;
             if (!root.open) {
                 opener = trigger || document.activeElement;
-                positionPanel();
                 root.showModal();
                 heading.focus({ preventScroll: true });
                 workspace.find('[data-upload-picker]').fileupload('option', 'pasteZone', $(document));
-                if (panelAnchor) panelObserver.observe(panelAnchor);
-                window.addEventListener('resize', positionPanel);
+                root.scrollTop = 0;
             }
-            return !previousBatchHasFiles;
+            return !requestedBatch;
         },
         close,
     };
@@ -408,9 +445,8 @@ window.initUploadWorkspace = function (root, options) {
     root.addEventListener('close', () => {
         if (root.open) return;
         pausePaste();
-        panelObserver.disconnect();
-        window.removeEventListener('resize', positionPanel);
-        opener?.focus({ preventScroll: true });
+        const target = opener?.getClientRects().length ? opener : document.getElementById('image-upload');
+        target?.focus({ preventScroll: true });
         opener = null;
     });
     workspace.find('[data-upload-close]').on('click', close);
