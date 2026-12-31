@@ -22,6 +22,8 @@ class Album extends Model
 {
     use HasFactory;
 
+    public const LIST_COLUMNS = ['id', 'name', 'intro', 'image_num'];
+
     protected $fillable = [
         'name',
         'intro',

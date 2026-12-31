@@ -79,7 +79,7 @@ class SettingController extends Controller
         foreach ($request->except(Seo::SETTINGS) as $key => $value) {
             Config::query()->where('name', $key)->update(['value' => $value]);
         }
-        Cache::flush();
+        Cache::forget('configs');
         return $this->success('保存成功');
     }
 

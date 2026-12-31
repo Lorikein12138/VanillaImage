@@ -38,6 +38,9 @@ class AvatarTest extends TestCase
         $this->assertSame(Utils::getAvatar($other->email), $other->fresh()->avatar);
         $response = $this->get($url)->assertOk()->assertHeader('Content-Type', 'image/png')
             ->assertHeader('X-Content-Type-Options', 'nosniff');
+        $response->assertHeader('ETag', '"'.hash('sha256', $response->getContent()).'"');
+        $this->assertTrue($response->headers->hasCacheControlDirective('private'));
+        $this->assertTrue($response->headers->hasCacheControlDirective('no-cache'));
         $image = new Imagick();
         $image->readImageBlob($response->getContent());
         $this->assertSame(256, $image->getImageWidth());
@@ -49,7 +52,7 @@ class AvatarTest extends TestCase
             ->assertOk()->assertJsonPath('status', true);
         $changed = $user->fresh()->avatar;
         $this->assertNotSame($url, $changed);
-        $this->get($url)->assertNotFound();
+        $this->get($url, ['If-None-Match' => $response->headers->get('ETag')])->assertNotFound();
         $this->assertNotSame($response->getContent(), $this->get($changed)->assertOk()->getContent());
         $this->actingAs($other)->delete('/settings/avatar', ['user_id' => $user->id])->assertOk();
         $this->assertSame($changed, $user->fresh()->avatar);

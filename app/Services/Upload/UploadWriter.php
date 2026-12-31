@@ -37,7 +37,7 @@ final readonly class UploadWriter
 
                 $images = Image::query()->where('strategy_id', $strategy->id);
                 $existing = (clone $images)->where('md5', $image->md5)->where('sha1', $image->sha1)->latest('id')->first();
-                if ($existing && $this->imagesInDirectory($images, $existing->path)->where('name', $existing->name)
+                if ($existing && (clone $images)->inDirectory($existing->path)->where('name', $existing->name)
                     ->where(fn (Builder $query) => $query->where('md5', '<>', $image->md5)->orWhere('sha1', '<>', $image->sha1))
                     ->exists()) {
                     // Older uploads could have written different bytes to the same path.
@@ -51,7 +51,7 @@ final readonly class UploadWriter
                         $image->fill($existing->only('path', 'name'));
                     } else {
                         $filesystem = $this->filesystems->forStrategy($strategy);
-                        $paths = $this->imagesInDirectory($images, $image->path);
+                        $paths = $images->inDirectory($image->path);
                         $stem = Str::beforeLast($image->name, '.');
                         $offset = 0;
                         while ((clone $paths)->where('name', $image->name)->exists() || $filesystem->fileExists($image->pathname)) {
@@ -107,22 +107,11 @@ final readonly class UploadWriter
         }
     }
 
-    private function imagesInDirectory(Builder $images, ?string $path): Builder
-    {
-        return (clone $images)->where(function (Builder $query) use ($path) {
-            $query->where('path', $path ?? '');
-            if ($path === null || $path === '') {
-                $query->orWhereNull('path');
-            }
-        });
-    }
-
     public function reject(Image $image, ?User $user): void
     {
         DB::transaction(function () use ($image, $user) {
             $user?->decrement('image_num');
             $image->album?->decrement('image_num');
-            // The deleting hook removes physical bytes that a rollback cannot restore.
             $image->delete();
         });
     }

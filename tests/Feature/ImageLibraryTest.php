@@ -6,10 +6,13 @@ use App\Enums\ConfigKey;
 use App\Enums\GroupConfigKey;
 use App\Enums\ImagePermission;
 use App\Enums\UserConfigKey;
+use App\Enums\Watermark\Mode;
 use App\Models\Config;
 use App\Models\Image;
 use App\Models\Strategy;
 use App\Models\User;
+use App\Services\ImageProcessing;
+use App\Services\Media\ProtectedImage;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -137,6 +140,33 @@ class ImageLibraryTest extends TestCase
         $this->get("/{$image->key}.png")->assertNotFound();
     }
 
+    public function test_dynamic_watermark_uses_the_group_encoding_quality(): void
+    {
+        $image = $this->upload($this->png('red'));
+        $original = storage_path();
+        $disk = Storage::fake('watermarks');
+        $this->app->useStoragePath($disk->path(''));
+        $disk->put('app/public/mark.png', $this->png('blue'));
+        try {
+            $group = $image->group;
+            $group->configs = $group->configs
+                ->put(GroupConfigKey::IsEnableWatermark, true)
+                ->put(GroupConfigKey::WatermarkConfigs, [
+                    'mode' => Mode::Dynamic, 'driver' => 'image',
+                    'drivers' => ['image' => ['image' => 'mark.png', 'position' => 'center', 'x' => 0, 'y' => 0]],
+                ])
+                ->put(GroupConfigKey::ImageCacheTtl, 0);
+            $image->extension = 'jpg';
+            foreach ([31, 88] as $quality) {
+                $group->configs = $group->configs->put(GroupConfigKey::ImageSaveQuality, $quality);
+                [$bytes] = app(ProtectedImage::class)->read($image);
+                $this->assertSame($quality, ImageProcessing::read($bytes)->getImageCompressionQuality());
+            }
+        } finally {
+            $this->app->useStoragePath($original);
+        }
+    }
+
     public function test_rename_adds_and_changes_the_display_suffix_without_changing_the_original(): void
     {
         $image = $this->upload($this->png('red'));
@@ -252,6 +282,44 @@ class ImageLibraryTest extends TestCase
         $this->assertSame($old->pathname, $overwritten->fresh()->pathname);
     }
 
+    public function test_deleting_a_legacy_collision_preserves_each_shared_resource(): void
+    {
+        $red = $this->png('red');
+        $blue = $this->png('blue');
+        $old = $this->upload($red);
+        $current = $old->replicate();
+        $current->fill(['md5' => md5($blue), 'sha1' => sha1($blue)])->save();
+        $this->uploads->put($old->pathname, $blue);
+        $recovered = $this->upload($red);
+        Cache::put("image_{$old->key}", $red, 60);
+
+        $old->delete();
+
+        $this->assertNull(Cache::get("image_{$old->key}"));
+        $this->assertSame($blue, $this->uploads->get($current->pathname));
+        $this->assertFileExists($recovered->thumbnailStoragePath());
+        $recovered->delete();
+        $this->uploads->assertMissing($recovered->pathname);
+        $this->assertFileDoesNotExist($recovered->thumbnailStoragePath());
+        $this->uploads->assertExists($current->pathname);
+    }
+
+    public function test_rolled_back_deletion_keeps_the_original_and_thumbnail(): void
+    {
+        $image = $this->upload($this->png('red'));
+        $connection = $image->getConnection();
+        $connection->beginTransaction();
+        try {
+            $image->delete();
+        } finally {
+            $connection->rollBack();
+        }
+
+        $this->assertModelExists($image);
+        $this->uploads->assertExists($image->pathname);
+        $this->assertFileExists($image->thumbnailStoragePath());
+    }
+
     public function test_failed_upload_keeps_existing_bytes_and_creates_no_image_record(): void
     {
         $this->uploads->put('library', 'file blocking the directory');
@@ -359,6 +427,8 @@ class ImageLibraryTest extends TestCase
 
         $this->deleteJson(route('user.album.delete', $album->id))
             ->assertOk()->assertJsonPath('status', true);
+        $this->deleteJson(route('user.album.delete', $album->id))
+            ->assertOk()->assertJsonPath('status', false)->assertJsonPath('message', '不存在的相册');
         $this->assertSame($bytes, $this->uploads->get($image->pathname));
         $this->assertNull($image->fresh()->album_id);
         $this->assertSame(0, $user->fresh()->album_num);
@@ -370,14 +440,69 @@ class ImageLibraryTest extends TestCase
         $this->assertDatabaseCount('images', 1);
     }
 
+    public function test_api_album_deletion_is_idempotent_and_recounts_only_the_owners_albums(): void
+    {
+        $this->enableApi();
+        $user = Auth::user();
+        $album = $user->albums()->create(['name' => 'Selected']);
+        $remaining = $user->albums()->create(['name' => 'Remaining']);
+        $user->forceFill(['album_num' => 2])->save();
+        $other = User::factory()->create()->albums()->create(['name' => 'Other']);
+        $bytes = $this->png('red');
+        $image = $this->upload($bytes, ['album_id' => $album->id]);
+
+        $this->deleteJson(route('user.album.delete', $other->id))->assertOk()->assertJsonPath('status', false);
+        foreach ([$other, $album, $album] as $target) {
+            $this->deleteJson('/api/v1/albums/'.$target->id)->assertOk()->assertJsonPath('status', true);
+        }
+
+        $this->assertModelExists($other);
+        $this->assertModelExists($remaining);
+        $this->assertModelMissing($album);
+        $this->assertSame(1, $user->fresh()->album_num);
+        $this->assertNull($image->fresh()->album_id);
+        $this->assertSame($bytes, $this->uploads->get($image->pathname));
+    }
+
+    public function test_api_image_list_keeps_its_existing_fields_when_loading_link_dependencies(): void
+    {
+        $this->enableApi();
+        $album = Auth::user()->albums()->create(['name' => 'Archive']);
+        $this->upload($this->png('red'));
+        $this->upload($this->png('blue'), ['album_id' => $album->id]);
+
+        foreach ([0, $album->id] as $id) {
+            $response = $this->getJson('/api/v1/images?album_id='.$id)->assertOk()
+                ->assertJsonCount(1, 'data.data');
+            $this->assertEqualsCanonicalizing([
+                'key', 'name', 'pathname', 'origin_name', 'size', 'mimetype', 'extension', 'md5', 'sha1',
+                'width', 'height', 'links', 'human_date', 'date',
+            ], array_keys($response->json('data.data.0')));
+        }
+    }
+
+    public function test_web_and_api_album_lists_preserve_fields_and_filter_only_the_api(): void
+    {
+        $this->enableApi();
+        $album = Auth::user()->albums()->create(['name' => 'Selected', 'intro' => 'Match']);
+        Auth::user()->albums()->create(['name' => 'Remaining']);
+        User::factory()->create()->albums()->create(['name' => 'Other', 'intro' => 'Match']);
+        $expected = ['id' => $album->id, 'name' => 'Selected', 'intro' => 'Match', 'image_num' => 0];
+
+        $web = $this->getJson(route('user.albums', ['keyword' => 'Match']))->assertOk()
+            ->assertJsonCount(2, 'data.albums.data');
+        $this->assertContains($expected, $web->json('data.albums.data'));
+        $api = $this->getJson('/api/v1/albums?keyword=Match')->assertOk();
+        $this->assertSame([$expected], $api->json('data.data'));
+    }
+
     public function test_api_upload_keeps_its_default_album_behavior_when_an_album_id_is_sent(): void
     {
         $user = Auth::user();
         $default = $user->albums()->create(['name' => 'Default']);
         $user->configs = $user->configs->put(UserConfigKey::DefaultAlbum, $default->id);
         $user->save();
-        Config::query()->where('name', ConfigKey::IsEnableApi)->update(['value' => '1']);
-        Cache::forget('configs');
+        $this->enableApi();
 
         $response = $this->post('/api/v1/upload', [
             'file' => UploadedFile::fake()->createWithContent('sample.png', $this->png('red')),
@@ -450,6 +575,12 @@ class ImageLibraryTest extends TestCase
         $this->getJson(route('user.images', ['album_id' => $album->id, 'permission' => 'public', 'keyword' => '0']))
             ->assertOk()->assertJsonPath('status', true)->assertJsonCount(1, 'data.images.data')
             ->assertJsonPath('data.images.data.0.id', $renamedMatch->id);
+    }
+
+    private function enableApi(): void
+    {
+        Config::query()->where('name', ConfigKey::IsEnableApi)->update(['value' => '1']);
+        Cache::forget('configs');
     }
 
     private function upload(string $bytes, array $parameters = []): Image

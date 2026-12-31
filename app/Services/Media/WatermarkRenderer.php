@@ -3,6 +3,7 @@
 namespace App\Services\Media;
 
 use App\Enums\ConfigKey;
+use App\Enums\GroupConfigKey;
 use App\Enums\Watermark\FontOption;
 use App\Enums\Watermark\ImageOption;
 use App\Services\ImageProcessing;
@@ -14,7 +15,16 @@ use ImagickPixel;
 
 final readonly class WatermarkRenderer
 {
-    public function stickWatermark(string $bytes, Collection $configs): Imagick
+    public function render(string $bytes, string $extension, Collection $configs): string
+    {
+        return ImageProcessing::encode(
+            $this->stickWatermark($bytes, collect($configs->get(GroupConfigKey::WatermarkConfigs))),
+            $extension,
+            (int) $configs->get(GroupConfigKey::ImageSaveQuality, 100),
+        );
+    }
+
+    private function stickWatermark(string $bytes, Collection $configs): Imagick
     {
         $driver = $configs->get('driver');
         $options = collect($configs->get('drivers')[$driver] ?? []);

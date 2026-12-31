@@ -12,8 +12,7 @@ class StrategyController extends Controller
 {
     public function index(): Response
     {
-        /** @var Group $group */
-        $group = Auth::check() ? Auth::user()->group : Group::query()->where('is_guest', true)->first();
+        $group = Group::forUser(Auth::user());
         $strategies = $group->strategies()->get()->each(fn (Strategy $strategy) => $strategy->setVisible(['id', 'name']));
         return $this->success('success', compact('strategies'));
     }

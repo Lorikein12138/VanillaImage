@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\Album;
 use App\Models\User;
+use App\Services\Library\DeleteAlbum;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
@@ -15,18 +16,15 @@ class AlbumController extends Controller
     {
         /** @var User $user */
         $user = Auth::user();
-        $albums = $user->albums()->filter($request)->paginate(40);
-        $albums->getCollection()->each(function (Album $album) {
-            $album->setVisible(['id', 'name', 'intro', 'image_num']);
-        });
+        $albums = $user->albums()->filter($request)->paginate(40, Album::LIST_COLUMNS);
+
         return $this->success('success', $albums);
     }
 
-    public function destroy(Request $request): Response
+    public function destroy(Request $request, DeleteAlbum $deleteAlbum): Response
     {
-        /** @var User $user */
-        $user = Auth::user();
-        $user->albums()->where('id', $request->route('id'))->delete();
+        $deleteAlbum->execute($request->user(), $request->route('id'));
+
         return $this->success('删除成功');
     }
 }

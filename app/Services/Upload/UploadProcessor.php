@@ -44,8 +44,8 @@ final readonly class UploadProcessor
                 collect($configs->get(GroupConfigKey::WatermarkConfigs))->get('mode', Mode::Overlay) == Mode::Overlay
             ) {
                 $path = $file->getRealPath();
-                $watermarkImage = $this->watermarks->stickWatermark(file_get_contents($path), collect($configs->get(GroupConfigKey::WatermarkConfigs)));
-                if (file_put_contents($path, ImageProcessing::encode($watermarkImage, $extension, (int) $quality)) === false) {
+                $bytes = $this->watermarks->render(file_get_contents($path), $extension, $configs);
+                if (file_put_contents($path, $bytes) === false) {
                     throw new UploadException('图片处理失败');
                 }
                 clearstatcache(true, $path);

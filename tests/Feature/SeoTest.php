@@ -4,18 +4,19 @@ namespace Tests\Feature;
 
 use App\Enums\GroupConfigKey;
 use App\Enums\StrategyKey;
+use App\Http\Controllers\Common\LocalMediaController;
 use App\Models\Config;
 use App\Models\Group;
 use App\Models\Image;
 use App\Models\Strategy;
 use App\Models\User;
-use App\Services\LocalMedia;
 use App\Services\Seo;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\View;
@@ -76,11 +77,28 @@ class SeoTest extends TestCase
         $this->assertDatabaseHas('configs', ['name' => 'site_description', 'value' => 'A public photo album']);
         $this->putJson('/admin/settings/seo', ['seo_canonical_url' => 'javascript:alert(1)'])->assertUnprocessable();
         $this->putJson('/admin/settings/seo', ['seo_canonical_url' => 'https://user:pass@canonical.example.test/'])->assertUnprocessable();
+        Cache::put('image_example', 'protected bytes', 60);
         $this->putJson('/admin/settings/save', ['seo_canonical_url' => 'https://bypass.example.test/'])->assertOk();
+        $this->assertSame('protected bytes', Cache::get('image_example'));
         $this->assertDatabaseHas('configs', ['name' => 'seo_canonical_url', 'value' => 'https://canonical.example.test/']);
         $this->assertDatabaseHas('configs', ['name' => 'seo_title', 'value' => 'New title']);
         $this->putJson('/admin/settings/save', ['site_description' => 'Legacy settings request'])->assertOk();
         $this->assertDatabaseHas('configs', ['name' => 'site_description', 'value' => 'Legacy settings request']);
+    }
+
+    public function test_admin_search_matches_storage_names_and_keeps_qualifiers_for_aliases(): void
+    {
+        $admin = User::factory()->create();
+        $admin->forceFill(['is_adminer' => true])->save();
+        $this->actingAs($admin);
+        $match = $this->image($admin, 'storage-key.png');
+        $match->update(['origin_name' => 'source.png', 'uploaded_ip' => '2001:db8::5']);
+        $this->image($admin, 'private.png', 0)->update(['alias_name' => 'storage-key.png']);
+
+        foreach (['is:public storage-key', 'ip:2001:db8::5 source', 'storage-key source'] as $keywords) {
+            $this->get(route('admin.images', compact('keywords')))->assertOk()
+                ->assertViewHas('images', fn ($images) => $images->modelKeys() === [$match->id]);
+        }
     }
 
     public function test_sitemap_and_public_detail_respect_indexing_and_gallery_scope(): void
@@ -176,11 +194,7 @@ class SeoTest extends TestCase
     public function test_local_photo_requires_reachable_source_and_respects_other_protected_records(): void
     {
         $user = User::factory()->create();
-        $uploads = Storage::fake('seo-uploads');
-        config(['app.container' => true, 'filesystems.disks.uploads.root' => $uploads->path('')]);
-        $strategy = Strategy::query()->firstOrFail();
-        $strategy->configs = $strategy->configs->put('root', $uploads->path(''))->put('url', 'https://images.example.test/i');
-        Strategy::withoutEvents(fn () => $strategy->save());
+        $uploads = $this->localUploads();
         $this->setting('seo_index_images', '1');
         $public = $this->image($user, 'shared.png');
         $uploads->put($public->pathname, 'stored bytes');
@@ -190,17 +204,18 @@ class SeoTest extends TestCase
         $encoded = $this->image($user, 'private.png#public.png');
         $uploads->put($encoded->pathname, 'encoded bytes');
         $this->get('/photo/'.$encoded->key)->assertOk()->assertSee('https://images.example.test/i/seo/private.png%23public.png', false);
-        $response = app(LocalMedia::class)(Request::create('https://images.example.test/i/seo/private.png%23public.png'));
+        $response = $this->get('https://images.example.test/i/seo/private.png%23public.png')->assertOk();
         $this->assertSame('encoded bytes', $response->getFile()->getContent());
 
         $other = $this->image($user, 'shared.png', 0);
         $duplicateStrategy = new Strategy(['key' => StrategyKey::Local, 'name' => 'Shared root',
-            'configs' => $strategy->configs->put('url', 'https://images.example.test/another')]);
+            'configs' => $other->strategy->configs->put('url', 'https://images.example.test/another')]);
         Strategy::withoutEvents(fn () => $duplicateStrategy->save());
         $other->strategy()->associate($duplicateStrategy);
         $protectedGroup = Group::query()->create(['name' => 'Protected', 'configs' => array_replace(config('convention.group'), [GroupConfigKey::IsEnableOriginalProtection => true])]);
         $other->group()->associate($protectedGroup);
         $other->save();
+        $this->get('https://images.example.test/i/seo/shared.png')->assertNotFound();
         $this->get('/photo/'.$public->key)->assertNotFound();
         $this->get('/photo/'.$missing->key)->assertNotFound();
         $this->get('/photo/'.$percent->key)->assertNotFound();
@@ -208,14 +223,42 @@ class SeoTest extends TestCase
             ->assertDontSee('/photo/'.$public->key, false)->assertDontSee('/photo/'.$missing->key, false)->assertDontSee('/photo/'.$percent->key, false);
     }
 
+    public function test_deleting_one_strategy_record_preserves_the_shared_original(): void
+    {
+        $user = User::factory()->create();
+        $uploads = $this->localUploads();
+        $first = $this->image($user, 'shared.png');
+        $uploads->put($first->pathname, 'shared bytes');
+        $other = new Strategy([
+            'key' => StrategyKey::Local, 'name' => 'Another URL',
+            'configs' => $first->strategy->configs->put('url', 'https://images.example.test/other'),
+        ]);
+        Strategy::withoutEvents(fn () => $other->save());
+        $nested = new Strategy([
+            'key' => StrategyKey::Local, 'name' => 'Subdirectory',
+            'configs' => ['root' => $uploads->path('seo'), 'url' => 'https://images.example.test/nested'],
+        ]);
+        Strategy::withoutEvents(fn () => $nested->save());
+        $third = $first->replicate();
+        $third->path = '';
+        $third->strategy()->associate($nested);
+        $third->save();
+        $second = $first->replicate();
+        $second->strategy()->associate($other);
+        $second->save();
+
+        $first->delete();
+        $this->assertSame('shared bytes', $second->filesystem()->read($second->pathname));
+        $second->delete();
+        $this->assertSame('shared bytes', $third->filesystem()->read($third->pathname));
+        $third->delete();
+        $uploads->assertMissing($first->pathname);
+    }
+
     public function test_local_sitemap_checks_shared_paths_in_bounded_batches(): void
     {
         $user = User::factory()->create();
-        $uploads = Storage::fake('seo-uploads');
-        config(['app.container' => true, 'filesystems.disks.uploads.root' => $uploads->path('')]);
-        $strategy = Strategy::query()->firstOrFail();
-        $strategy->configs = $strategy->configs->put('root', $uploads->path(''))->put('url', 'https://images.example.test/i');
-        Strategy::withoutEvents(fn () => $strategy->save());
+        $uploads = $this->localUploads();
         for ($i = 0; $i < 32; $i++) {
             $image = $this->image($user, "local-{$i}.png");
             $uploads->put($image->pathname, "bytes-{$i}");
@@ -259,24 +302,20 @@ class SeoTest extends TestCase
     public function test_local_originals_preserve_existing_access_and_use_conservative_indexing_for_shared_files(): void
     {
         $user = User::factory()->create();
-        $uploads = Storage::fake('seo-uploads');
-        config(['app.container' => true, 'filesystems.disks.uploads.root' => $uploads->path('')]);
-        $strategy = Strategy::query()->firstOrFail();
-        $strategy->configs = $strategy->configs->put('root', $uploads->path(''))->put('url', 'https://images.example.test/i');
-        Strategy::withoutEvents(fn () => $strategy->save());
+        $uploads = $this->localUploads();
         $public = $this->image($user, 'shared.png');
         $uploads->put($public->pathname, 'stored bytes');
-        $request = Request::create('https://images.example.test/i/seo/shared.png');
-        $media = app(LocalMedia::class);
-        $before = $media($request);
-        $this->assertSame('noindex', $before->headers->get('X-Robots-Tag'));
+        $url = 'https://images.example.test/i/seo/shared.png';
+        $before = $this->get($url)->assertOk()->assertHeader('X-Robots-Tag', 'noindex')
+            ->assertHeader('Content-Type', 'image/png')->assertHeader('X-Content-Type-Options', 'nosniff');
         $this->assertSame('stored bytes', $before->getFile()->getContent());
         $this->setting('seo_index_images', '1');
-        $this->assertSame('index', $media($request)->headers->get('X-Robots-Tag'));
+        $this->head($url)->assertOk()->assertHeader('X-Robots-Tag', 'index');
         $this->image($user, 'shared.png', 0);
-        $shared = $media($request);
-        $this->assertSame('noindex', $shared->headers->get('X-Robots-Tag'));
+        $shared = $this->get($url)->assertOk()->assertHeader('X-Robots-Tag', 'noindex');
         $this->assertSame('stored bytes', $shared->getFile()->getContent());
+        $this->get('https://images.example.test/i/seo%2Fshared.png')->assertNotFound();
+        $this->get('https://other.example.test/i/seo/shared.png')->assertNotFound();
     }
 
     public function test_sitemap_pages_are_bounded_and_xml_escapes_public_image_urls(): void
@@ -336,6 +375,19 @@ class SeoTest extends TestCase
         $this->get('/')->assertOk()->assertSee('https://images.example.test/site-branding/share-cover?v=', false);
         $this->delete('/admin/settings/branding/share-cover')->assertRedirect('/admin/settings#site-seo');
         $this->get('/site-branding/share-cover')->assertNotFound();
+    }
+
+    private function localUploads(): FilesystemAdapter
+    {
+        $uploads = Storage::fake('seo-uploads');
+        config(['app.container' => true, 'filesystems.disks.uploads.root' => $uploads->path('')]);
+        // The container-only fallback is normally registered before the test overrides config.
+        Route::fallback(LocalMediaController::class)->middleware('web');
+        $strategy = Strategy::query()->firstOrFail();
+        $strategy->configs = $strategy->configs->put('root', $uploads->path(''))->put('url', 'https://images.example.test/i');
+        Strategy::withoutEvents(fn () => $strategy->save());
+
+        return $uploads;
     }
 
     private function setting(string $name, string $value): void

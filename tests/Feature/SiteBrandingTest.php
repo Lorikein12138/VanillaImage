@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Group;
 use App\Models\User;
+use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -42,6 +43,9 @@ class SiteBrandingTest extends TestCase
         $logo = $this->get(route('site-branding.show', 'logo'))->assertOk()
             ->assertHeader('Content-Type', 'image/png')->assertHeader('X-Content-Type-Options', 'nosniff');
         $oldHash = hash('sha256', $logo->getContent());
+        $logo->assertHeader('ETag', '"'.$oldHash.'"');
+        $this->assertTrue($logo->headers->hasCacheControlDirective('private'));
+        $this->assertTrue($logo->headers->hasCacheControlDirective('no-cache'));
         $this->get(route('site-branding.show', 'logo'), ['If-None-Match' => $logo->headers->get('ETag')])
             ->assertStatus(304);
         $this->get(route('admin.settings'))->assertOk()->assertSee($oldHash)
@@ -76,6 +80,28 @@ class SiteBrandingTest extends TestCase
         $before = $this->get($url)->assertOk()->getContent();
         $this->post(route('admin.settings.branding.save', 'logo'), ['image' => $file])->assertSessionHasErrorsIn('logo', ['image']);
         $this->assertSame($before, $this->get($url)->assertOk()->getContent());
+    }
+
+    public function test_short_write_preserves_current_logo_and_cleans_the_temporary_file(): void
+    {
+        $admin = User::factory()->create();
+        $admin->forceFill(['is_adminer' => true])->save();
+        $this->actingAs($admin);
+        $this->upload('logo', 'red');
+        $url = route('site-branding.show', 'logo');
+        $before = $this->get($url)->assertOk()->getContent();
+
+        $this->app->instance(Filesystem::class, new class extends Filesystem {
+            public function put($path, $contents, $lock = false)
+            {
+                return parent::put($path, substr($contents, 0, 1), $lock);
+            }
+        });
+        $file = UploadedFile::fake()->createWithContent('image.png', $before);
+        $this->post(route('admin.settings.branding.save', 'logo'), ['image' => $file])
+            ->assertSessionHasErrorsIn('logo', ['image']);
+        $this->assertSame($before, $this->get($url)->assertOk()->getContent());
+        $this->assertSame(['.', '..', 'logo'], scandir(storage_path('app/site-branding')));
     }
 
     private function upload(string $kind, string $color, string $format = 'png'): void

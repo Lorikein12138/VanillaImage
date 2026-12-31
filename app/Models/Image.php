@@ -4,8 +4,8 @@ namespace App\Models;
 
 use App\Enums\GroupConfigKey;
 use App\Enums\ImagePermission;
+use App\Services\Media\ImageCleanup;
 use App\Services\Storage\FilesystemFactory;
-use App\Utils;
 use Illuminate\Support\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -13,7 +13,6 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use League\Flysystem\Filesystem;
 
@@ -100,28 +99,34 @@ class Image extends Model
             $image->key = $image->generateKey();
         });
 
-        static::deleting(function (self $image) {
-            // TODO 检测是否启用了队列，放置队列中异步删除
-            // 在当前图片所属的策略中是否存在其他相同 md5 和 sha1 的记录，没有则可以删除物理文件
-            if (!static::query()
-                ->where('strategy_id', $image->strategy_id)
-                ->where('id', '<>', $image->id)
-                ->where('md5', $image->md5)
-                ->where('sha1', $image->sha1)
-                ->exists()
-            ) {
-                // 删除本地缓存文件
-                try {
-                    // 删除物理文件
-                    $image->filesystem()->delete($image->pathname);
-                    @unlink($image->thumbnailStoragePath());
-                    // 删除缓存
-                    Cache::forget("image_{$image->key}");
-                } catch (\Throwable $e) {
-                    Utils::e($e, '删除物理文件时发生异常');
-                }
+        static::deleted(function (self $image) {
+            $image->getConnection()->afterCommit(fn () => app(ImageCleanup::class)->removeUnused($image));
+        });
+    }
+
+    public function scopeInDirectory(Builder $query, ?string $path): Builder
+    {
+        return $query->where(function (Builder $directory) use ($path) {
+            $directory->where('path', $path ?? '');
+            if ($path === null || $path === '') {
+                $directory->orWhereNull('path');
             }
         });
+    }
+
+    public function scopePublicGallery(Builder $query): Builder
+    {
+        return $query->whereNotNull('user_id')
+            ->where('permission', ImagePermission::Public)
+            ->where('is_unhealthy', false);
+    }
+
+    public function scopeMatchingName(Builder $query, string $keyword, bool $includeStoredName = false): Builder
+    {
+        return $query->where(fn (Builder $search) => $search
+            ->where('origin_name', 'like', "%{$keyword}%")
+            ->orWhere('alias_name', 'like', "%{$keyword}%")
+            ->when($includeStoredName, fn (Builder $names) => $names->orWhere('name', 'like', "%{$keyword}%")));
     }
 
     public function scopeFilter(Builder $builder, Request $request)
@@ -152,9 +157,7 @@ class Image extends Model
                     break;
             }
         })->when(is_string($keyword) && $keyword !== '', function (Builder $builder) use ($keyword) {
-            $builder->where(fn (Builder $search) => $search
-                ->where('origin_name', 'like', "%{$keyword}%")
-                ->orWhere('alias_name', 'like', "%{$keyword}%"));
+            $builder->matchingName($keyword);
         })->when((int) $request->query('album_id'), function (Builder $builder, $albumId) {
             $builder->where('album_id', $albumId);
         }, function (Builder $builder) {

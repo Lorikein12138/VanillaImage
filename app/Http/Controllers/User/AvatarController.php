@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\User;
 
 use App\Http\Controllers\Controller;
+use App\Http\PrivateImageResponse;
 use App\Models\User;
 use App\Services\UserAvatar;
 use Illuminate\Http\Request;
@@ -15,17 +16,9 @@ final class AvatarController extends Controller
     public function show(Request $request, User $user, string $version, UserAvatar $avatars): Response
     {
         $bytes = $avatars->read($user);
-        abort_if($bytes === null || hash('sha256', $bytes) !== $version, 404);
+        abort_if($bytes === null, 404);
 
-        $response = response($bytes, 200, [
-            'Content-Type' => 'image/png',
-            'X-Content-Type-Options' => 'nosniff',
-            'Cache-Control' => 'private, no-cache',
-        ]);
-        $response->setEtag($version);
-        $response->isNotModified($request);
-
-        return $response;
+        return new PrivateImageResponse($request, $bytes, 'image/png', $version);
     }
 
     public function save(Request $request, UserAvatar $avatars): Response

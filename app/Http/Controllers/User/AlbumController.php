@@ -5,8 +5,8 @@ namespace App\Http\Controllers\User;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\AlbumRequest;
 use App\Models\Album;
-use App\Models\Strategy;
 use App\Models\User;
+use App\Services\Library\DeleteAlbum;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
@@ -18,10 +18,8 @@ class AlbumController extends Controller
     {
         /** @var User $user */
         $user = Auth::user();
-        $albums = $user->albums()->latest()->paginate(40);
-        $albums->getCollection()->each(function (Album $album) {
-            $album->setVisible(['id', 'name', 'intro', 'image_num']);
-        });
+        $albums = $user->albums()->latest()->paginate(40, Album::LIST_COLUMNS);
+
         return $this->success('success', compact('albums'));
     }
 
@@ -50,21 +48,12 @@ class AlbumController extends Controller
         return $this->success('修改成功');
     }
 
-    public function delete(Request $request): Response
+    public function delete(Request $request, DeleteAlbum $deleteAlbum): Response
     {
-        /** @var User $user */
-        $user = Auth::user();
-        return DB::transaction(function () use ($user, $request) {
-            Strategy::lockStorage();
-            $album = $user->albums()->lockForUpdate()->find($request->route('id'));
-            if (is_null($album)) {
-                return $this->fail('不存在的相册');
-            }
-            $album->images()->update(['album_id' => null]);
-            $album->delete();
-            $user->album_num = $user->albums()->count();
-            $user->save();
-            return $this->success('删除成功');
-        });
+        if (! $deleteAlbum->execute($request->user(), $request->route('id'))) {
+            return $this->fail('不存在的相册');
+        }
+
+        return $this->success('删除成功');
     }
 }
