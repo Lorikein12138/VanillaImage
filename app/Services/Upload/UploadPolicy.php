@@ -28,8 +28,7 @@ final readonly class UploadPolicy
         }
 
         $image = new Image();
-        /** @var Group $group */
-        $group = ! is_null($user) ? $user->group : Group::query()->where('is_guest', true)->first();
+        $group = Group::forUser($user);
         // 组配置
         $configs = $group->configs;
         // 储存策略

@@ -51,9 +51,10 @@ class AppServiceProvider extends ServiceProvider
             $mail['mailers']['smtp'] = $smtp;
             Config::set('mail', $mail);
 
-            View::composer('*', function (\Illuminate\View\View $view) {
-                /** @var Group $group */
-                $group = Auth::check() ? Auth::user()->group : Group::query()->where('is_guest', true)->first();
+            View::composer([
+                'welcome', 'layouts.header', 'layouts.strategies', 'components.upload', 'common.notice', 'layouts.notice',
+            ], function (\Illuminate\View\View $view) {
+                $group = Group::forUser(Auth::user());
                 $view->with([
                     '_group' => $group,
                     '_is_notice' => strip_tags(Utils::config(ConfigKey::SiteNotice)),

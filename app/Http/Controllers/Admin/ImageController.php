@@ -44,7 +44,7 @@ class ImageController extends Controller
                     default => 0,
                 };
 
-                [$qualifier, $value] = explode(':', $filter);
+                [$qualifier, $value] = explode(':', $filter, 2);
 
                 if ($value) {
                     $callback = fn (Builder $builder) => $builder->where('name', $value);
@@ -57,14 +57,14 @@ class ImageController extends Controller
                         'extension' => $builder->where('extension', $value),
                         'md5' => $builder->where('md5', $value),
                         'sha1' => $builder->where('sha1', $value),
-                        'ip' => $builder->where('ip', $value),
+                        'ip' => $builder->where('uploaded_ip', $value),
                         default => 0
                     };
                 }
             });
 
             foreach ($words as $word) {
-                $builder->where('origin_name', 'like', "%{$word}%")->orWhere('alias_name', 'like', "%{$word}%");
+                $builder->matchingName($word, includeStoredName: true);
             }
         })->latest()->paginate(40);
         $images->getCollection()->each(function (Image $image) {

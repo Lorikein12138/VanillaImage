@@ -3,15 +3,14 @@
 namespace App\Services;
 
 use App\Models\User;
-use Illuminate\Filesystem\Filesystem;
+use App\Services\Media\PrivateImageStorage;
 use ImagickException;
-use RuntimeException;
 
 final readonly class UserAvatar
 {
     private const EDGE = 256;
 
-    public function __construct(private Filesystem $files) {}
+    public function __construct(private PrivateImageStorage $storage) {}
 
     public function url(User $user): ?string
     {
@@ -62,33 +61,12 @@ final readonly class UserAvatar
 
     public function save(User $user, string $png): void
     {
-        $path = $this->path($user);
-        $directory = dirname($path);
-        $this->files->ensureDirectoryExists($directory, 0750, true);
-        $temporary = tempnam($directory, '.avatar-');
-        if ($temporary === false) {
-            throw new RuntimeException('Failed to stage user avatar.');
-        }
-
-        try {
-            if (dirname($temporary) !== realpath($directory)
-                || $this->files->put($temporary, $png) !== strlen($png)
-                || ! $this->files->move($temporary, $path)) {
-                throw new RuntimeException('Failed to save user avatar.');
-            }
-        } finally {
-            if (is_file($temporary)) {
-                $this->files->delete($temporary);
-            }
-        }
+        $this->storage->save($this->path($user), $png, 'user avatar');
     }
 
     public function reset(User $user): void
     {
-        $path = $this->path($user);
-        if (is_file($path) && ! $this->files->delete($path) && is_file($path)) {
-            throw new RuntimeException('Failed to remove user avatar.');
-        }
+        $this->storage->reset($this->path($user), 'Failed to remove user avatar.');
     }
 
     private function path(User $user): string

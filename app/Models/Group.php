@@ -84,6 +84,11 @@ class Group extends Model
         return collect(config('convention.group'));
     }
 
+    public static function forUser(?User $user): ?self
+    {
+        return $user ? $user->group : self::query()->where('is_guest', true)->first();
+    }
+
     public function users(): HasMany
     {
         return $this->hasMany(User::class, 'group_id', 'id');

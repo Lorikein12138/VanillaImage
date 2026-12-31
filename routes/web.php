@@ -139,5 +139,5 @@ require __DIR__.'/image.php';
 require __DIR__.'/auth.php';
 
 if (config('app.container')) {
-    Route::fallback(\App\Services\LocalMedia::class);
+    Route::fallback(\App\Http\Controllers\Common\LocalMediaController::class);
 }

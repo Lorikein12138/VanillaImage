@@ -127,8 +127,7 @@ final class Seo
     public function publicImages(): Builder
     {
         return Image::query()->with(['group', 'strategy'])
-            ->whereNotNull('user_id')->where('permission', ImagePermission::Public)
-            ->where('is_unhealthy', false)->whereHas('group')
+            ->publicGallery()->whereHas('group')
             ->whereHas('strategy', fn (Builder $query) => $query->whereIn('key', array_keys(Strategy::DRIVERS)));
     }
 

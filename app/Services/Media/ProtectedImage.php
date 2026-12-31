@@ -47,7 +47,7 @@ final class ProtectedImage
             && $options->get('mode', Mode::Overlay) == Mode::Dynamic
             && ! in_array($image->extension, ['ico', 'gif'], true)
         ) {
-            return ImageProcessing::encode($this->watermark->stickWatermark($contents, $options), $image->extension);
+            return $this->watermark->render($contents, $image->extension, $configs);
         }
 
         return $contents;

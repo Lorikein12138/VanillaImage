@@ -2,14 +2,12 @@
 
 namespace App\Services;
 
-use Illuminate\Filesystem\Filesystem;
-use Illuminate\Support\Facades\Log;
+use App\Services\Media\PrivateImageStorage;
 use ImagickException;
-use RuntimeException;
 
 final readonly class SiteBranding
 {
-    public function __construct(private Filesystem $files) {}
+    public function __construct(private PrivateImageStorage $storage) {}
 
     public function url(string $kind): string
     {
@@ -49,25 +47,7 @@ final readonly class SiteBranding
 
     public function save(string $kind, string $bytes): void
     {
-        $path = $this->path($kind);
-        $directory = dirname($path);
-        $this->files->ensureDirectoryExists($directory, 0750, true);
-        $temporary = tempnam($directory, '.branding-');
-        if ($temporary === false) {
-            throw new RuntimeException('Failed to stage site branding.');
-        }
-
-        try {
-            if (dirname($temporary) !== realpath($directory)
-                || file_put_contents($temporary, $bytes) !== strlen($bytes)
-                || ! rename($temporary, $path)) {
-                throw new RuntimeException('Failed to save site branding.');
-            }
-        } finally {
-            if (is_file($temporary) && ! @unlink($temporary)) {
-                Log::warning('Failed to remove staged site branding file.');
-            }
-        }
+        $this->storage->save($this->path($kind), $bytes, 'site branding');
     }
 
     public function accepts(string $bytes, string $kind): bool
@@ -88,10 +68,7 @@ final readonly class SiteBranding
 
     public function reset(string $kind): void
     {
-        $path = $this->path($kind);
-        if (is_file($path) && ! @unlink($path) && is_file($path)) {
-            throw new RuntimeException('Failed to reset site branding.');
-        }
+        $this->storage->reset($this->path($kind), 'Failed to reset site branding.');
     }
 
     private function path(string $kind): string
